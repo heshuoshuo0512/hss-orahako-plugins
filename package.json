@@ -3,11 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "heshuoshuo0512's community plugins for Orahako (API v1).",
+  "description": "Community Orahako plugins maintained by heshuoshuo0512.",
   "license": "GPL-3.0-only",
-  "packageManager": "pnpm@11.22.0",
+  "packageManager": "pnpm@12.14.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "test": "vitest run",
@@ -18,17 +18,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@orahako/sdk": "^0.1.2",
-    "@orahako/ui-primitives": "^0.1.2",
+    "@orahako/sdk": "^0.1.4",
+    "@orahako/ui-primitives": "^0.1.4",
     "react": "^19.2.6"
   },
   "devDependencies": {
-    "@orahako/cli": "^0.1.2",
-    "@types/node": "^25.9.12",
+    "@orahako/cli": "^0.1.4",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.15",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.11"
   }
 }

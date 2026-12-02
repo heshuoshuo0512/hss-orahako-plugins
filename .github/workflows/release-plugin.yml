@@ -1,5 +1,9 @@
 name: Release Plugin
 
+# Tags are <plugin-id>@<version> and must exactly match one plugin manifest.
+# Validates the tagged source and dispatches a `plugin-release` event to
+# orahako-community/plugin-registry, where Registry CI builds the deterministic
+# archive from source, publishes it to Immutable Releases + R2, and updates the index.
 on:
   push:
     tags:
@@ -7,12 +11,22 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (<plugin-id>@<version>), e.g. community.theme.arknights@1.1.0"
+        description: "Release tag (<plugin-id>@<version>), e.g. hss.theme.neobrutalism@1.0.0"
         required: true
+        type: string
+      changelog:
+        description: "Optional changelog note forwarded to the registry PR"
+        required: false
+        default: ""
+        type: string
+      platforms:
+        description: "Optional comma-separated platforms (e.g. web or web,android)"
+        required: false
+        default: ""
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
@@ -20,7 +34,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build and publish GitHub Release
+    name: Validate tag and dispatch to registry
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -50,38 +64,39 @@ jobs:
           TARGET_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: node scripts/validate-release-tag.mjs "$TARGET_TAG"
 
-      - name: Build tagged plugin
+      - name: Dispatch source-build release in orahako-community/plugin-registry
         env:
-          PLUGIN_ID: ${{ steps.release.outputs.plugin_id }}
-        run: node scripts/build-plugins.mjs "$PLUGIN_ID"
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_DISPATCH_TOKEN }}
           PLUGIN_ID: ${{ steps.release.outputs.plugin_id }}
           VERSION: ${{ steps.release.outputs.version }}
-          ZIP: ${{ steps.release.outputs.zip }}
-          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+          TAG: ${{ steps.release.outputs.tag }}
+          SOURCE_PATH: ${{ steps.release.outputs.directory }}
+          CHANGELOG: ${{ github.event_name == 'workflow_dispatch' && inputs.changelog || '' }}
+          PLATFORMS: ${{ github.event_name == 'workflow_dispatch' && inputs.platforms || '' }}
         run: |
           set -euo pipefail
-          test -f "$ZIP" || { echo "::error::Missing release artifact: $ZIP"; exit 1; }
-          SHA256=$(sha256sum "$ZIP" | awk '{print $1}')
-
-          cat > release-notes.md <<EOF
-          Release for \`${PLUGIN_ID}\` ${VERSION} (Orahako API v1).
-
-          SHA-256: \`${SHA256}\`
-          EOF
-
-          if [ "$IS_DISPATCH" = "true" ]; then
-            gh release create "$TAG" "$ZIP" \
-              --target "$GITHUB_SHA" \
-              --title "$TAG" \
-              --notes-file release-notes.md
-          else
-            gh release create "$TAG" "$ZIP" \
-              --verify-tag \
-              --title "$TAG" \
-              --notes-file release-notes.md
+          if [ -z "$REGISTRY_TOKEN" ]; then
+            echo "::notice::REGISTRY_DISPATCH_TOKEN is not configured; skipped automatic PR dispatch to orahako-community/plugin-registry."
+            exit 0
           fi
+
+          PAYLOAD=$(node -e '
+            console.log(JSON.stringify({
+              event_type: "plugin-release",
+              client_payload: {
+                plugin_id: process.env.PLUGIN_ID,
+                version: process.env.VERSION,
+                tag: process.env.TAG,
+                repository: process.env.GITHUB_REPOSITORY,
+                source_path: process.env.SOURCE_PATH,
+                changelog: process.env.CHANGELOG,
+                platforms: process.env.PLATFORMS,
+              },
+            }))
+          ')
+
+          GH_TOKEN="$REGISTRY_TOKEN" gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            repos/orahako-community/plugin-registry/dispatches \
+            --input - <<< "$PAYLOAD"
