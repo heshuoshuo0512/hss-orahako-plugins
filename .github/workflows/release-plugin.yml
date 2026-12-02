@@ -1,0 +1,87 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - "*@*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (<plugin-id>@<version>), e.g. community.theme.arknights@1.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck plugins
+        run: pnpm run typecheck
+
+      - name: Run plugin tests
+        run: pnpm test
+
+      - name: Validate release tag against plugin manifests
+        id: release
+        env:
+          TARGET_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: node scripts/validate-release-tag.mjs "$TARGET_TAG"
+
+      - name: Build tagged plugin
+        env:
+          PLUGIN_ID: ${{ steps.release.outputs.plugin_id }}
+        run: node scripts/build-plugins.mjs "$PLUGIN_ID"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          PLUGIN_ID: ${{ steps.release.outputs.plugin_id }}
+          VERSION: ${{ steps.release.outputs.version }}
+          ZIP: ${{ steps.release.outputs.zip }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          test -f "$ZIP" || { echo "::error::Missing release artifact: $ZIP"; exit 1; }
+          SHA256=$(sha256sum "$ZIP" | awk '{print $1}')
+
+          cat > release-notes.md <<EOF
+          Release for \`${PLUGIN_ID}\` ${VERSION} (Orahako API v1).
+
+          SHA-256: \`${SHA256}\`
+          EOF
+
+          if [ "$IS_DISPATCH" = "true" ]; then
+            gh release create "$TAG" "$ZIP" \
+              --target "$GITHUB_SHA" \
+              --title "$TAG" \
+              --notes-file release-notes.md
+          else
+            gh release create "$TAG" "$ZIP" \
+              --verify-tag \
+              --title "$TAG" \
+              --notes-file release-notes.md
+          fi
