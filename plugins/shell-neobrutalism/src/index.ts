@@ -29,6 +29,7 @@ import {
   type NeobrutalShellInject,
 } from "./shell"
 import "./slots-declare"
+import { inkStore } from "./store"
 import { buildNeobrutalistShellCss, type NeobrutalFontUrls } from "./styles"
 
 export {
@@ -62,8 +63,10 @@ const STATIC_APPEARANCE_SOURCE: ObservableSource<AppearanceSnapshot> = {
 export const neobrutalistShellPlugin = definePlugin({
   manifest,
   inject: ["ui", "slots", "router", "navigation", "i18n", "storage", "assets"] as const,
-  optionalInject: ["appearance", "packageRuntime", "haptics"] as const,
+  optionalInject: ["appearance", "packageRuntime", "haptics", "schedule"] as const,
   apply(ctx) {
+    const inks = inkStore.create(ctx.storage)
+    ctx.effect(() => inks.dispose)
     const fontUrls: NeobrutalFontUrls = {
       archivoUrl: ctx.assets.url("assets/fonts/archivo-latin.woff2"),
       condensedUrl: ctx.assets.url("assets/fonts/barlow-condensed-bold.ttf"),
@@ -256,7 +259,10 @@ export const neobrutalistShellPlugin = definePlugin({
             ui: ctx.ui.state,
             navRevision: ctx.navigation.state,
             appearance: ctx.appearance?.state ?? STATIC_APPEARANCE_SOURCE,
+            inkEdition: inks.source,
           },
+          selectEdition: inks.actions.selectEdition,
+          schedule: ctx.schedule,
           fontUrls,
           resolveChrome,
           setColorMode,

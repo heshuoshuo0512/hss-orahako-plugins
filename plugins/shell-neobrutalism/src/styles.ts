@@ -4,6 +4,8 @@
  * Scoped to `html[data-orahako-shell="neobrutalism"]` so switching back to the
  * default shell restores host styles immediately with zero global residue.
  */
+import { INK_EDITIONS } from "./store"
+
 export interface NeobrutalFontUrls {
   readonly archivoUrl?: string
   readonly condensedUrl?: string
@@ -33,6 +35,12 @@ export function buildNeobrutalistShellCss(fonts: NeobrutalFontUrls = {}): string
     .filter(Boolean)
     .join("\n")
 
+  const inkSelectors = INK_EDITIONS.map(({ id, ink, onInk }) => `
+html[data-orahako-shell="neobrutalism"][data-nb-ink="${id}"] {
+  --nb-accent: ${ink};
+  --nb-on-accent: ${onInk};
+}`).join("\n")
+
   return `${fontFaces}
 
 /* ================================================================== *
@@ -55,61 +63,38 @@ html[data-orahako-shell="neobrutalism"] {
   --popover: #ffffff;
   --popover-foreground: #0a0a0a;
 
-  /* Keep --primary dark ink so inline .text-primary links keep 18:1 contrast;
-     all primary plates/buttons/active tabs flood with --nb-yellow. */
-  --primary: #0a0a0a;
-  --primary-foreground: #ffffff;
+  --primary: var(--foreground);
+  --primary-foreground: var(--card);
   --secondary: #dfdcd0;
-  --secondary-foreground: #0a0a0a;
+  --secondary-foreground: var(--foreground);
   --muted: #e2dfd3;
   --muted-foreground: #33332e;
-  --accent: #ffde00;
-  --accent-foreground: #0a0a0a;
-  --destructive: #ff2a00;
-  --border: #0a0a0a;
-  --input: #0a0a0a;
-  --ring: #0a0a0a;
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: #a5261e;
+  --border: var(--nb-ink);
+  --input: var(--nb-ink);
+  --ring: var(--nb-ink);
   --radius: 0rem;
 
-  /* Screen-print high-voltage inks */
-  --nb-ink: #0a0a0a;
-  --nb-paper: #ece9df;
-  --nb-slab: #ffffff;
-  --nb-yellow: #ffde00;
-  --nb-lime: #b8ff01;
-  --nb-cyan: #00e5ff;
-  --nb-orange: #ff6b00;
-  --nb-red: #ff2a00;
-  --nb-cobalt: #1f5eff;
-  --nb-pink: #ff4d8d;
-  --nb-violet: #b388ff;
-  --nb-shadow: #0a0a0a;
-  --nb-rule: #0a0a0a;
-  --nb-rule-soft: rgba(10, 10, 10, 0.28);
+  --nb-ink: var(--foreground);
+  --nb-paper: var(--background);
+  --nb-slab: var(--card);
+  --nb-accent: ${INK_EDITIONS[0].ink};
+  --nb-on-accent: ${INK_EDITIONS[0].onInk};
+  --nb-accent-wash: color-mix(in srgb, var(--nb-accent) 12%, var(--card));
+  --nb-alert: #a5261e;
+  --nb-on-alert: #ffffff;
+  --nb-shadow: var(--nb-ink);
+  --nb-rule-soft: color-mix(in srgb, var(--nb-ink) 28%, transparent);
 
-  /* High-saturation poster stickers for timetable (NO pastels) */
-  --schedule-1: #ffde00;
-  --schedule-2: #b8ff01;
-  --schedule-3: #00e5ff;
-  --schedule-4: #ff8533;
-  --schedule-5: #ff6b9d;
-  --schedule-6: #c49bff;
-  --schedule-7: #3df2b6;
-  --schedule-8: #ffc400;
-  --schedule-ink-1: #0a0a0a;
-  --schedule-ink-2: #0a0a0a;
-  --schedule-ink-3: #0a0a0a;
-  --schedule-ink-4: #0a0a0a;
-  --schedule-ink-5: #0a0a0a;
-  --schedule-ink-6: #0a0a0a;
-  --schedule-ink-7: #0a0a0a;
-  --schedule-ink-8: #0a0a0a;
+  ${Array.from({ length: 8 }, (_, i) => `--schedule-${i + 1}: var(${i % 2 ? "--secondary" : "--card"});\n  --schedule-ink-${i + 1}: var(--foreground);`).join("\n  ")}
 
-  --chart-1: #ffde00;
-  --chart-2: #b8ff01;
-  --chart-3: #00e5ff;
-  --chart-4: #ff6b00;
-  --chart-5: #ff2a00;
+  --chart-1: var(--nb-accent);
+  --chart-2: var(--nb-ink);
+  --chart-3: color-mix(in srgb, var(--nb-ink) 60%, var(--card));
+  --chart-4: color-mix(in srgb, var(--nb-ink) 40%, var(--card));
+  --chart-5: color-mix(in srgb, var(--nb-ink) 25%, var(--card));
 }
 
 html[data-orahako-shell="neobrutalism"].dark {
@@ -122,52 +107,54 @@ html[data-orahako-shell="neobrutalism"].dark {
   --popover: #1a1a17;
   --popover-foreground: #f5f3ea;
 
-  --primary: #ffde00;
-  --primary-foreground: #0a0a0a;
   --secondary: #242420;
-  --secondary-foreground: #f5f3ea;
   --muted: #20201c;
   --muted-foreground: #bcb9ad;
-  --accent: #ffde00;
-  --accent-foreground: #0a0a0a;
-  --destructive: #ff4733;
-  --border: #f0eee4;
-  --input: #52514a;
-  --ring: #ffde00;
-  --radius: 0rem;
+  --destructive: #ff998e;
+  --nb-shadow: color-mix(in srgb, var(--nb-ink) 36%, transparent);
+}
 
-  --nb-ink: #f0eee4;
-  --nb-paper: #0b0b0a;
-  --nb-slab: #151513;
-  --nb-yellow: #ffde00;
-  --nb-lime: #b8ff01;
-  --nb-cyan: #00e5ff;
-  --nb-orange: #ff7a1a;
-  --nb-red: #ff4733;
-  --nb-cobalt: #4d7cff;
-  --nb-pink: #ff5c99;
-  --nb-violet: #c49bff;
-  --nb-shadow: rgba(240, 238, 228, 0.36);
-  --nb-rule: #f0eee4;
-  --nb-rule-soft: rgba(240, 238, 228, 0.28);
+${inkSelectors}
 
-  /* Dark mode vivid screen-print timetable slabs */
-  --schedule-1: #3b3300;
-  --schedule-2: #223800;
-  --schedule-3: #00313d;
-  --schedule-4: #3d1c00;
-  --schedule-5: #3d1024;
-  --schedule-6: #281542;
-  --schedule-7: #063827;
-  --schedule-8: #3b2800;
-  --schedule-ink-1: #ffde00;
-  --schedule-ink-2: #b8ff01;
-  --schedule-ink-3: #00e5ff;
-  --schedule-ink-4: #ff7a1a;
-  --schedule-ink-5: #ff5c99;
-  --schedule-ink-6: #c49bff;
-  --schedule-ink-7: #3df2b6;
-  --schedule-ink-8: #ffc400;
+html[data-orahako-shell="neobrutalism"][data-nb-ink="swiss-vermilion"]:not(.dark) {
+  --background: #efebe6;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-ink="klein-cobalt"]:not(.dark) {
+  --background: #eaedf2;
+  --muted: #e0e4e9;
+  --secondary: #dce1e8;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-ink="raw-newsprint"] {
+  --background: #ededed;
+  --secondary: #e1e1e1;
+  --muted: #e5e5e5;
+  --muted-foreground: #333333;
+  --destructive: var(--foreground);
+  --nb-alert: var(--foreground);
+  --nb-on-alert: var(--card);
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-ink="raw-newsprint"].dark {
+  --background: #0b0b0b;
+  --foreground: #f4f4f4;
+  --card: #151515;
+  --card-foreground: var(--foreground);
+  --popover: #1a1a1a;
+  --popover-foreground: var(--foreground);
+  --secondary: #242424;
+  --muted: #202020;
+  --muted-foreground: #bcbcbc;
+  --nb-accent: var(--foreground);
+  --nb-on-accent: #0a0a0a;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-ink="raw-newsprint"] :is(.nb-dock-key[aria-current="page"], .nb-nav-item[data-active="true"]) {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--nb-on-accent) 22%, transparent) 5px 7px);
+  background-size: 6px 100%;
+  background-position: right;
+  background-repeat: no-repeat;
 }
 
 /* ================================================================== *
@@ -206,8 +193,8 @@ html[data-orahako-shell="neobrutalism"].dark body::before {
 }
 
 html[data-orahako-shell="neobrutalism"] ::selection {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
 }
 
 html[data-orahako-shell="neobrutalism"] :is(h1, h2, h3, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot="drawer-title"], [data-slot="sheet-title"]) {
@@ -224,7 +211,7 @@ html[data-orahako-shell="neobrutalism"] :is(h2, h3)[class~="uppercase"][class~="
   max-width: 100%;
   border: 2.5px solid var(--nb-ink);
   background-color: var(--nb-ink);
-  color: var(--nb-yellow);
+  color: var(--nb-paper);
   padding: 0.2rem 0.55rem;
   font-family: var(--font-condensed);
   font-size: 0.82rem;
@@ -232,31 +219,17 @@ html[data-orahako-shell="neobrutalism"] :is(h2, h3)[class~="uppercase"][class~="
   line-height: 1.15;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  box-shadow: 3px 3px 0 0 var(--nb-yellow);
-}
-
-html[data-orahako-shell="neobrutalism"].dark :is(h2, h3)[class~="uppercase"][class~="text-muted-foreground"] {
-  border-color: var(--nb-ink);
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
   box-shadow: 3px 3px 0 0 var(--nb-shadow);
 }
 
-html[data-orahako-shell="neobrutalism"]:not(.dark) :is(a, label).text-primary {
-  color: #0a0a0a;
-  font-weight: 900;
-  background-image: linear-gradient(transparent 58%, var(--nb-yellow) 58%);
-  text-decoration: none;
-  padding: 0 2px;
-}
-
-html[data-orahako-shell="neobrutalism"].dark .text-primary {
-  color: var(--nb-yellow);
+html[data-orahako-shell="neobrutalism"] :is(a, label).text-primary {
   font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role="tab"], input, select, textarea):focus-visible {
-  outline: 3px solid var(--nb-yellow);
+  outline: 3px solid var(--nb-ink);
   outline-offset: 2px;
 }
 
@@ -293,16 +266,14 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 
 .nb-brand-block {
   border-bottom: 4px solid var(--nb-ink);
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: #0a0a0a;
+  color: #fff;
   padding: 1rem 1.1rem 0.9rem;
 }
 
 .nb-brand-kicker {
   display: inline-block;
-  border: 2px solid #0a0a0a;
-  background-color: #0a0a0a;
-  color: var(--nb-yellow);
+  border: 1px solid currentColor;
   padding: 1px 6px;
   font-family: var(--font-condensed);
   font-size: 0.68rem;
@@ -318,7 +289,6 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.04em;
-  color: #0a0a0a;
 }
 
 .nb-sidebar-scroll {
@@ -350,8 +320,8 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 
 .nb-nav-group-code {
   border: 2px solid var(--nb-ink);
-  background-color: var(--nb-lime);
-  color: #0a0a0a;
+  background-color: var(--nb-ink);
+  color: var(--nb-paper);
   padding: 0 5px;
   font-weight: 900;
 }
@@ -383,8 +353,8 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 }
 
 .nb-nav-item[data-active="true"] {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
   font-weight: 900;
   transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 0 var(--nb-shadow);
@@ -400,7 +370,7 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 
 .nb-nav-item[data-active="true"] .nb-nav-item-code {
   opacity: 1;
-  border-right: 2px solid #0a0a0a;
+  border-right: 2px solid currentColor;
   padding-right: 0.4rem;
 }
 
@@ -438,8 +408,8 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 }
 
 .nb-ctrl-btn:hover {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
 }
 
 .nb-ctrl-btn:active {
@@ -480,18 +450,13 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   min-height: 28px;
   padding: 0.15rem 0.65rem;
   background-color: #0a0a0a;
-  color: var(--nb-yellow);
+  color: #fff;
   border-bottom: 2.5px solid var(--nb-ink);
   font-family: var(--font-condensed);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-}
-
-html[data-orahako-shell="neobrutalism"].dark .nb-ticker {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
 }
 
 .nb-ticker-left {
@@ -507,13 +472,9 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker {
   display: inline-block;
   width: 8px;
   height: 8px;
-  background-color: var(--nb-lime);
+  background-color: var(--nb-accent);
   border: 1.5px solid currentColor;
   flex-shrink: 0;
-}
-
-html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
-  background-color: #ff2a00;
 }
 
 .nb-ticker-right {
@@ -540,8 +501,8 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
 }
 
 .nb-ticker-key:active {
-  background-color: var(--nb-lime);
-  color: #0a0a0a;
+  background-color: var(--nb-ink);
+  color: var(--nb-paper);
 }
 
 .nb-title-deck {
@@ -573,8 +534,8 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
   height: 2.15rem;
   padding: 0 0.35rem;
   border: 2.5px solid var(--nb-ink);
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-slab);
+  color: var(--foreground);
   font-family: var(--font-condensed);
   font-size: 1.15rem;
   font-weight: 700;
@@ -590,8 +551,8 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
   width: 2.2rem;
   height: 2.2rem;
   border: 2.5px solid var(--nb-ink);
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
   box-shadow: 3px 3px 0 0 var(--nb-shadow);
   flex-shrink: 0;
   cursor: pointer;
@@ -636,10 +597,14 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
   box-shadow: 2px 2px 0 0 var(--nb-shadow) !important;
 }
 
+.nb-header-actions button[data-demo-indicator] svg {
+  color: inherit;
+}
+
 .nb-header-actions button:hover,
 .nb-header-actions button:active {
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  background-color: var(--nb-accent) !important;
+  color: var(--nb-on-accent) !important;
 }
 
 /* ---- Desktop Workspace Top Masthead ---- */
@@ -677,8 +642,8 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
 
 .nb-desktop-route-tag {
   border: 2px solid var(--nb-ink);
-  background-color: var(--nb-lime);
-  color: #0a0a0a;
+  background-color: var(--nb-ink);
+  color: var(--nb-paper);
   padding: 2px 8px;
   font-family: var(--font-condensed);
   font-size: 0.85rem;
@@ -812,8 +777,8 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
 }
 
 .nb-dock-key[aria-current="page"] {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
   transform: translateY(-5px);
   border-top: 3.5px solid var(--nb-ink);
   box-shadow: 0 5px 0 0 var(--nb-ink);
@@ -822,8 +787,7 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
 
 .nb-dock-key[aria-current="page"] .nb-dock-key-index {
   opacity: 1;
-  background-color: #0a0a0a;
-  color: var(--nb-yellow);
+  border: 1px solid currentColor;
   padding: 1px 3px;
 }
 
@@ -859,14 +823,9 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
 }
 
 .nb-matrix-card[data-active="true"] {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
 }
-
-.nb-matrix-card:nth-child(4n + 1) .nb-matrix-badge { background-color: var(--nb-yellow); color: #0a0a0a; }
-.nb-matrix-card:nth-child(4n + 2) .nb-matrix-badge { background-color: var(--nb-lime); color: #0a0a0a; }
-.nb-matrix-card:nth-child(4n + 3) .nb-matrix-badge { background-color: var(--nb-cyan); color: #0a0a0a; }
-.nb-matrix-card:nth-child(4n + 4) .nb-matrix-badge { background-color: var(--nb-orange); color: #0a0a0a; }
 
 .nb-matrix-badge {
   display: inline-flex;
@@ -874,11 +833,62 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
   justify-content: center;
   width: 1.85rem;
   height: 1.85rem;
-  border: 2px solid var(--nb-ink);
+  border: 2px solid currentColor;
   font-family: var(--font-condensed);
   font-size: 0.82rem;
   font-weight: 700;
   flex-shrink: 0;
+}
+
+.nb-ink-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nb-ink-picker legend {
+  margin-bottom: 0.35rem;
+  font-family: var(--font-condensed);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+}
+
+.nb-ink-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.nb-ink-key {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.4rem;
+  border: 2px solid var(--nb-ink);
+  background: var(--nb-slab);
+  color: var(--foreground);
+  font-family: var(--font-condensed);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.nb-ink-key[aria-pressed="true"] {
+  background: var(--nb-ink);
+  color: var(--nb-paper);
+  box-shadow: inset 0 -3px 0 var(--nb-accent);
+}
+
+.nb-ink-swatch {
+  flex: 0 0 0.85rem;
+  height: 0.85rem;
+  border: 1px solid currentColor;
 }
 
 .nb-polarity-bar {
@@ -907,8 +917,8 @@ html[data-orahako-shell="neobrutalism"].dark .nb-ticker-dot {
 }
 
 .nb-polarity-opt[data-active="true"] {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
 }
 
 /* ================================================================== *
@@ -945,26 +955,18 @@ html[data-orahako-shell="neobrutalism"] [data-slot="card"] [class*="divide-y"] >
   margin-right: 0 !important;
 }
 
-/* Rotating high-saturation screen-print stamps on GroupedList rows */
+/* A repeating ink stamp, not a different ink per row. */
 html[data-orahako-shell="neobrutalism"] [data-slot="grouped-list-icon"] {
   width: 2rem;
   height: 2rem;
   border: 2.5px solid var(--nb-ink);
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-slab);
+  color: var(--foreground);
   box-shadow: 2px 2px 0 0 var(--nb-shadow);
 }
 
-html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > *:nth-child(4n + 2) [data-slot="grouped-list-icon"] {
-  background-color: var(--nb-lime);
-}
-
-html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > *:nth-child(4n + 3) [data-slot="grouped-list-icon"] {
-  background-color: var(--nb-cyan);
-}
-
-html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > *:nth-child(4n + 4) [data-slot="grouped-list-icon"] {
-  background-color: var(--nb-orange);
+html[data-orahako-shell="neobrutalism"] [data-slot="grouped-list-icon"] svg {
+  color: inherit !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > :is(button, a, div) span[class*="text-[15px]"] {
@@ -973,13 +975,7 @@ html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > :is(button,
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > :is(button[type="button"], a):hover {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
-}
-
-html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > :is(button[type="button"], a):hover span,
-html[data-orahako-shell="neobrutalism"] [data-slot="card-content"] > :is(button[type="button"], a):hover svg {
-  color: #0a0a0a !important;
+  background-color: var(--nb-accent-wash);
 }
 
 /* Buttons */
@@ -994,8 +990,8 @@ html[data-orahako-shell="neobrutalism"] [data-slot="button"] {
 
 html[data-orahako-shell="neobrutalism"] [data-slot="button"]:not([data-variant]),
 html[data-orahako-shell="neobrutalism"] [data-slot="button"][data-variant="default"] {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="button"][data-variant="outline"] {
@@ -1009,8 +1005,8 @@ html[data-orahako-shell="neobrutalism"] [data-slot="button"][data-variant="secon
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="button"][data-variant="destructive"] {
-  background-color: var(--nb-red);
-  color: #ffffff;
+  background-color: var(--nb-alert);
+  color: var(--nb-on-alert);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="button"]:is([data-variant="ghost"], [data-variant="link"]) {
@@ -1020,8 +1016,8 @@ html[data-orahako-shell="neobrutalism"] [data-slot="button"]:is([data-variant="g
 
 html[data-orahako-shell="neobrutalism"] [data-slot="button"][data-variant="ghost"]:hover {
   border-color: var(--nb-ink);
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-accent);
+  color: var(--nb-on-accent);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="button"]:not([data-variant="ghost"]):not([data-variant="link"]):not([aria-haspopup]):active:not(:disabled) {
@@ -1050,13 +1046,13 @@ html[data-orahako-shell="neobrutalism"] [data-slot="badge"] {
 
 html[data-orahako-shell="neobrutalism"] [data-slot="badge"]:not([data-variant]),
 html[data-orahako-shell="neobrutalism"] [data-slot="badge"][data-variant="default"] {
-  background-color: var(--nb-yellow);
-  color: #0a0a0a;
+  background-color: var(--nb-slab);
+  color: var(--foreground);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="badge"][data-variant="secondary"] {
-  background-color: var(--nb-lime);
-  color: #0a0a0a;
+  background-color: var(--nb-ink);
+  color: var(--nb-paper);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="badge"][data-variant="outline"] {
@@ -1065,8 +1061,8 @@ html[data-orahako-shell="neobrutalism"] [data-slot="badge"][data-variant="outlin
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="badge"][data-variant="destructive"] {
-  background-color: var(--nb-red);
-  color: #ffffff;
+  background-color: var(--nb-alert);
+  color: var(--nb-on-alert);
 }
 
 /* Inputs, Selects, Tabs, Switches, ToggleGroups */
@@ -1101,8 +1097,8 @@ html[data-orahako-shell="neobrutalism"] [data-slot="tabs-trigger"] {
 
 html[data-orahako-shell="neobrutalism"] [data-slot="tabs-trigger"]:is([data-state="active"], [data-active="true"]) {
   border-color: var(--nb-ink);
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  background-color: var(--nb-accent) !important;
+  color: var(--nb-on-accent) !important;
   box-shadow: none !important;
 }
 
@@ -1115,20 +1111,21 @@ html[data-orahako-shell="neobrutalism"] [data-slot="switch"] {
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="switch"]:is([data-state="checked"], [data-checked], [aria-checked="true"]) {
-  background-color: var(--nb-lime) !important;
+  background-color: var(--nb-accent) !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="switch"] [data-slot="switch-thumb"] {
   box-sizing: border-box;
   width: 15px !important;
   height: 15px !important;
-  border: 2px solid #0a0a0a !important;
-  background-color: #ffffff !important;
+  border: 2px solid var(--nb-ink) !important;
+  background-color: var(--card) !important;
   box-shadow: none !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="switch"]:is([data-state="checked"], [data-checked], [aria-checked="true"]) [data-slot="switch-thumb"] {
-  background-color: #0a0a0a !important;
+  border-color: var(--nb-on-accent) !important;
+  background-color: var(--nb-on-accent) !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="toggle-group"] {
@@ -1147,8 +1144,8 @@ html[data-orahako-shell="neobrutalism"] [data-slot="toggle-group-item"] {
 
 html[data-orahako-shell="neobrutalism"] [data-slot="toggle-group-item"]:is([data-state="on"], [aria-checked="true"]) {
   border-color: var(--nb-ink) !important;
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  background-color: var(--nb-accent) !important;
+  color: var(--nb-on-accent) !important;
   font-weight: 900;
 }
 
@@ -1159,8 +1156,8 @@ html[data-orahako-shell="neobrutalism"] [data-slot="avatar"] {
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="avatar-fallback"] {
-  background-color: #0a0a0a;
-  color: var(--nb-yellow);
+  background-color: var(--nb-ink);
+  color: var(--nb-paper);
   font-family: var(--font-condensed);
   font-weight: 900;
 }
@@ -1172,12 +1169,7 @@ html[data-orahako-shell="neobrutalism"] [data-slot="progress"] {
 }
 
 html[data-orahako-shell="neobrutalism"] [data-slot="progress-indicator"] {
-  background-color: var(--nb-lime);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    var(--nb-lime) 0 8px,
-    #9be000 8px 16px
-  );
+  background-color: var(--nb-accent);
   border-right: 2.5px solid var(--nb-ink);
 }
 
@@ -1190,8 +1182,8 @@ html[data-orahako-shell="neobrutalism"] :is([data-slot="dialog-content"], [data-
 
 html[data-orahako-shell="neobrutalism"] [data-sonner-toast] {
   border: 3px solid var(--nb-ink) !important;
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  background-color: var(--popover) !important;
+  color: var(--popover-foreground) !important;
   font-weight: 900 !important;
   box-shadow: 5px 5px 0 0 var(--nb-shadow) !important;
 }
@@ -1200,22 +1192,14 @@ html[data-orahako-shell="neobrutalism"] [data-sonner-toast] {
  * 5. Bold Per-Page Color-Blocked Brutalist Compositions
  * ================================================================== */
 
-/* ---- 5.1 Overview: Poster Yellow ID Block + Inverted Black Next-Course Slab ---- */
+/* ---- 5.1 Overview: paper ID plate + a single inverted course hero ---- */
 html[data-orahako-shell="neobrutalism"] [data-overview-root] [data-overview-profile-card] {
   border: 3.5px solid var(--nb-ink);
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  border-left: 7px solid var(--nb-accent);
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
   padding: 0.9rem 1rem;
   box-shadow: 7px 7px 0 0 var(--nb-shadow);
-}
-
-html[data-orahako-shell="neobrutalism"] [data-overview-root] [data-overview-profile-card] :is(div, span, p, [data-slot="card-title"], [data-slot="card-description"]) {
-  color: #0a0a0a !important;
-}
-
-html[data-orahako-shell="neobrutalism"] [data-overview-root] [data-overview-profile-card] [data-slot="avatar-fallback"] {
-  background-color: #0a0a0a !important;
-  color: var(--nb-yellow) !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-overview-root] [data-overview-profile-card] .font-semibold,
@@ -1227,25 +1211,25 @@ html[data-orahako-shell="neobrutalism"] [data-overview-root] [data-overview-prof
 }
 
 html[data-orahako-shell="neobrutalism"] [data-overview-root] [data-overview-inline="pill"] {
-  border: 2.5px solid #0a0a0a;
-  background-color: #0a0a0a !important;
+  border: 2.5px solid var(--nb-ink);
+  background-color: var(--nb-slab) !important;
   padding: 0.3rem 0.65rem;
-  box-shadow: 3px 3px 0 0 #ffffff;
+  box-shadow: 3px 3px 0 0 var(--nb-shadow);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-overview-root] [data-overview-profile-card] [data-overview-inline="pill"] :is(div, span, p) {
-  color: var(--nb-yellow) !important;
+  color: var(--foreground) !important;
   font-family: var(--font-condensed);
   font-weight: 700 !important;
   letter-spacing: 0.04em;
 }
 
-/* Inverted stark black Next-Lesson hero slab with electric yellow shadow */
+/* Inverted Next-Lesson hero, with color reserved for the countdown stamp. */
 html[data-orahako-shell="neobrutalism"] [data-overview-course-progress] {
   border: 3.5px solid var(--nb-ink) !important;
   background-color: #0a0a0a !important;
   color: #f6f5ee !important;
-  box-shadow: 7px 7px 0 0 var(--nb-yellow) !important;
+  box-shadow: 7px 7px 0 0 var(--nb-shadow) !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-overview-course-progress] :is(div, span, p, svg) {
@@ -1253,23 +1237,12 @@ html[data-orahako-shell="neobrutalism"] [data-overview-course-progress] :is(div,
 }
 
 html[data-orahako-shell="neobrutalism"] [data-overview-course-progress] [data-slot="badge"] {
-  border-color: #0a0a0a !important;
-  background-color: var(--nb-lime) !important;
-  color: #0a0a0a !important;
+  border-color: #f6f5ee !important;
+  background-color: var(--nb-accent) !important;
+  color: var(--nb-on-accent) !important;
 }
 
-/* Evaluation summary banner -> Acid Lime attention block */
-html[data-orahako-shell="neobrutalism"] [data-overview-widget*="evaluation"] [data-slot="card"] {
-  background-color: var(--nb-lime);
-  color: #0a0a0a;
-}
-
-html[data-orahako-shell="neobrutalism"] [data-overview-widget*="evaluation"] [data-slot="card"] * {
-  color: #0a0a0a !important;
-  font-weight: 800;
-}
-
-/* ---- 5.2 Timetable: High-Saturation Screen-Print Stickers & Hazard Exam Blocks ---- */
+/* ---- 5.2 Timetable: neutral course stock, current-day ink, labeled hazards ---- */
 html[data-orahako-shell="neobrutalism"] [data-schedule-grid] {
   border: 3px solid var(--nb-ink);
   background-color: var(--card);
@@ -1278,16 +1251,11 @@ html[data-orahako-shell="neobrutalism"] [data-schedule-grid] {
 html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button:first-child {
   border-right: 2.5px solid var(--nb-ink) !important;
   border-bottom: 2.5px solid var(--nb-ink) !important;
-  background-color: #0a0a0a !important;
-  color: var(--nb-yellow) !important;
+  background-color: var(--nb-ink) !important;
+  color: var(--nb-paper) !important;
   font-family: var(--font-condensed);
   font-size: 0.95rem;
   font-weight: 700;
-}
-
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] > button:first-child {
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[class*="border-b"] {
@@ -1297,26 +1265,26 @@ html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[class*="borde
   font-weight: 900;
 }
 
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div:has(> span.bg-foreground),
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[class*="text-primary"] {
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div:is([class~="bg-foreground/[0.025]"], [class~="bg-primary/5"][class~="text-primary"]):not([data-schedule-section]) {
+  background-color: var(--nb-accent) !important;
+  color: var(--nb-on-accent) !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div:has(> span.bg-foreground) span.bg-foreground {
-  background-color: #0a0a0a !important;
-  color: var(--nb-yellow) !important;
+  background-color: transparent !important;
+  border: 1px solid currentColor;
+  color: inherit !important;
   font-family: var(--font-condensed);
   font-weight: 700;
 }
 
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[style*="grid-column: 1"] {
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[style*="grid-column: 1;"] {
   border-right: 2.5px solid var(--nb-ink) !important;
   border-bottom: 1.5px solid var(--nb-rule-soft) !important;
   background-color: var(--secondary);
 }
 
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[style*="grid-column: 1"] > span:first-child {
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[style*="grid-column: 1;"] > span:first-child {
   font-family: var(--font-condensed);
   font-size: 0.95rem;
   font-weight: 700;
@@ -1325,8 +1293,8 @@ html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[style*="grid-
 html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > div[style*="grid-column: 1 / -1"] {
   border-top: 2px solid var(--nb-ink);
   border-bottom: 2px solid var(--nb-ink);
-  background-color: #0a0a0a;
-  color: var(--nb-yellow);
+  background-color: var(--nb-ink);
+  color: var(--nb-paper);
   font-family: var(--font-condensed);
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -1338,53 +1306,63 @@ html[data-orahako-shell="neobrutalism"] [data-schedule-grid] [data-schedule-sect
   border-right: 1px solid var(--nb-rule-soft) !important;
 }
 
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] button[class*="bg-schedule-"] {
-  border: 2.5px solid var(--nb-ink) !important;
-  box-shadow: 2.5px 2.5px 0 0 var(--nb-shadow);
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > [data-schedule-section]:is([class~="bg-foreground/[0.025]"], [class~="bg-primary/5"]) {
+  background: var(--nb-accent-wash);
 }
 
-html[data-orahako-shell="neobrutalism"]:not(.dark) [data-schedule-grid] button[class*="bg-schedule-"] * {
-  color: #0a0a0a !important;
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button:is([class*="bg-schedule-"], [class~="bg-accent"], [data-schedule-entry], [class~="bg-amber-500/15"]) {
+  --tile-bg: var(--card);
+  --tile-fg: var(--card-foreground);
+  --tile-edge: var(--nb-rule-soft);
+  border: 2px solid var(--nb-ink);
+  border-inline-start: 3px solid var(--tile-edge);
+  background: var(--tile-bg);
+  color: var(--tile-fg);
+  box-shadow: 2px 2px 0 var(--nb-shadow);
 }
 
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-1 { border-left: 5px solid var(--schedule-ink-1) !important; }
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-2 { border-left: 5px solid var(--schedule-ink-2) !important; }
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-3 { border-left: 5px solid var(--schedule-ink-3) !important; }
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-4 { border-left: 5px solid var(--schedule-ink-4) !important; }
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-5 { border-left: 5px solid var(--schedule-ink-5) !important; }
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-6 { border-left: 5px solid var(--schedule-ink-6) !important; }
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-7 { border-left: 5px solid var(--schedule-ink-7) !important; }
-html[data-orahako-shell="neobrutalism"].dark [data-schedule-grid] button.bg-schedule-8 { border-left: 5px solid var(--schedule-ink-8) !important; }
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button:is(.bg-schedule-2, .bg-schedule-4, .bg-schedule-6, .bg-schedule-8, [class~="bg-accent"], [data-schedule-entry]) {
+  --tile-bg: var(--secondary);
+  --tile-edge: var(--nb-ink);
+}
 
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] button[class*="bg-schedule-"] > span:first-child {
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button:is([class*="bg-schedule-"], [class~="bg-accent"], [data-schedule-entry], [class~="bg-amber-500/15"]) :is(span, svg) {
+  color: inherit;
+}
+
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button[class*="bg-schedule-"] > span:first-child {
   font-weight: 900;
 }
 
-/* Timetable Exam Block -> Solid Signal Red/Orange Hazard Sticker */
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] button[class*="bg-amber-500"],
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] [data-schedule-entry] {
-  border: 2.5px solid var(--nb-ink) !important;
-  background-color: var(--nb-red) !important;
-  color: #ffffff !important;
-  box-shadow: 3px 3px 0 0 var(--nb-shadow) !important;
-  --tw-ring-shadow: 0 0 #0000 !important;
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button[data-nb-next-course],
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button[class*="bg-schedule-"][class~="ring-primary"] {
+  --tile-bg: var(--nb-accent);
+  --tile-fg: var(--nb-on-accent);
+  --tile-edge: var(--tile-fg);
 }
 
-html[data-orahako-shell="neobrutalism"] [data-schedule-grid] button[class*="bg-amber-500"] * {
-  color: #ffffff !important;
-  font-weight: 900;
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid]:has(> button[class*="bg-schedule-"][class~="ring-primary"]) > button[data-nb-next-course] {
+  --tile-bg: var(--nb-accent-wash);
+  --tile-fg: var(--foreground);
+  --tile-edge: var(--nb-accent);
+  border-inline-start-style: double;
+  border-inline-start-width: 5px;
 }
 
-/* ---- 5.3 Grades: Solid Poster Yellow Scoreboard + Giant Condensed Numerals ---- */
+html[data-orahako-shell="neobrutalism"] [data-schedule-grid] > button[class~="bg-amber-500/15"] {
+  --tile-bg: var(--nb-alert);
+  --tile-fg: var(--nb-on-alert);
+  --tile-edge: var(--nb-on-alert);
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--tile-fg) 12%, transparent) 7px 9px);
+}
+
+/* ---- 5.3 Grades: paper scoreboard with giant ink numerals ---- */
 html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-gpa-summary] {
   border: 4px solid var(--nb-ink);
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  border-top: 7px solid var(--nb-accent);
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
   box-shadow: 8px 8px 0 0 var(--nb-shadow);
-}
-
-html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-gpa-summary] :is(button, span, div, svg) {
-  color: #0a0a0a;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-gpa-summary] span[class*="text-4xl"] {
@@ -1393,13 +1371,13 @@ html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-gpa-summary] 
   font-weight: 700;
   line-height: 0.92;
   letter-spacing: -0.02em;
-  color: #0a0a0a !important;
+  color: var(--foreground) !important;
 }
 
 html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-gpa-summary] [data-slot="badge"] {
-  border: 2.5px solid #0a0a0a;
-  background-color: #0a0a0a !important;
-  color: var(--nb-yellow) !important;
+  border: 2.5px solid var(--nb-ink);
+  background-color: var(--nb-accent) !important;
+  color: var(--nb-on-accent) !important;
   font-size: 1rem;
   padding: 0.25rem 0.65rem;
 }
@@ -1415,7 +1393,7 @@ html[data-orahako-shell="neobrutalism"] [data-gpa-band-ruler] > div:first-child 
   width: 0.85rem;
   height: 1.15rem;
   border: 2.5px solid #0a0a0a;
-  background-color: var(--nb-red);
+  background-color: var(--nb-ink);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-grade-card] span[class*="text-lg"] {
@@ -1425,7 +1403,7 @@ html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-grade-card] s
 }
 
 html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-grade-card] span.text-destructive {
-  color: var(--nb-red) !important;
+  color: var(--destructive) !important;
   text-decoration: underline;
   text-decoration-thickness: 3px;
 }
@@ -1433,33 +1411,20 @@ html[data-orahako-shell="neobrutalism"] [data-page="grades"] [data-grade-card] s
 /* ---- 5.4 Profile ("我的"), Exams, Training Plan, Free Rooms ---- */
 html[data-orahako-shell="neobrutalism"] :is([data-page="me"] > a:first-child, [data-profile-header="authenticated"], [data-profile-header="guest"]) {
   border: 3.5px solid var(--nb-ink) !important;
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  border-left-width: 7px !important;
+  border-left-color: var(--nb-accent) !important;
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
   box-shadow: 7px 7px 0 0 var(--nb-shadow) !important;
 }
 
-html[data-orahako-shell="neobrutalism"] :is([data-page="me"] > a:first-child, [data-profile-header="authenticated"], [data-profile-header="guest"]) :is(span, div, p, svg) {
-  color: #0a0a0a !important;
-}
-
-html[data-orahako-shell="neobrutalism"] :is([data-page="me"] > a:first-child, [data-profile-header="authenticated"], [data-profile-header="guest"]) [data-slot="avatar-fallback"] {
-  background-color: #0a0a0a !important;
-  color: var(--nb-yellow) !important;
-}
-
-html[data-orahako-shell="neobrutalism"] :is([data-page="me"] > a:first-child, [data-profile-header="authenticated"]) [data-slot="badge"] {
-  background-color: #0a0a0a !important;
-  color: var(--nb-yellow) !important;
-  border-color: #0a0a0a !important;
-}
-
 html[data-orahako-shell="neobrutalism"] [data-page="exams"] [data-exam-card="upcoming"] {
-  border-left: 8px solid var(--nb-yellow);
+  border-left: 8px solid var(--nb-accent);
 }
 
 html[data-orahako-shell="neobrutalism"] [data-page="exams"] [data-exam-card="upcoming"] [data-exam-countdown] {
-  background-color: var(--nb-red) !important;
-  color: #ffffff !important;
+  background-color: var(--nb-alert) !important;
+  color: var(--nb-on-alert) !important;
   border-color: var(--nb-ink) !important;
   box-shadow: 2px 2px 0 0 var(--nb-shadow);
 }
@@ -1473,8 +1438,8 @@ html[data-orahako-shell="neobrutalism"] button[class*="rounded-full"][class*="bo
 }
 
 html[data-orahako-shell="neobrutalism"] button[class*="rounded-full"][class*="border-primary"] {
-  background-color: var(--nb-yellow) !important;
-  color: #0a0a0a !important;
+  background-color: var(--nb-accent) !important;
+  color: var(--nb-on-accent) !important;
 }
 
 /* Protect fullscreen touch-pan seat maps & Leaflet canvases */

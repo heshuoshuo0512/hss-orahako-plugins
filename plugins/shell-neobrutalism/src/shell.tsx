@@ -16,6 +16,7 @@ import type {
   PluginPageContribution,
   PluginUIServiceSnapshot,
   RouteLocation,
+  ScheduleService,
   ShellOwnerProps,
   SlotComponent,
 } from "@orahako/sdk"
@@ -43,7 +44,9 @@ import {
   BrutalSun,
 } from "./icons"
 import type { ResolvedBrutalChrome } from "./nav"
+import { trackNextCourse } from "./schedule-focus"
 import "./slots-declare"
+import { INK_EDITIONS, type InkEdition } from "./store"
 import { buildNeobrutalistShellCss, type NeobrutalFontUrls } from "./styles"
 
 export const neobrutalShellChildren = {
@@ -61,7 +64,10 @@ export interface NeobrutalShellInject {
     readonly ui: ObservableSource<PluginUIServiceSnapshot>
     readonly navRevision: ObservableSource<number>
     readonly appearance: ObservableSource<AppearanceSnapshot>
+    readonly inkEdition: ObservableSource<InkEdition>
   }
+  readonly selectEdition: (edition: InkEdition) => void
+  readonly schedule?: ScheduleService | undefined
   readonly fontUrls: NeobrutalFontUrls
   readonly resolveChrome: (
     location: RouteLocation,
@@ -91,6 +97,8 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   // Subscribe to navigation revisions so dynamic provider/plugin routes re-render immediately.
   props.useNavRevision()
   const appearance = props.useAppearance()
+  const savedEdition = props.useInkEdition()
+  const inkEdition = INK_EDITIONS.find(({ id }) => id === savedEdition)?.id ?? INK_EDITIONS[0].id
 
   const [matrixOpen, setMatrixOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -119,6 +127,21 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
       }
     }
   }, [])
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.dataset.nbInk = inkEdition
+    return () => {
+      delete root.dataset.nbInk
+    }
+  }, [inkEdition])
+
+  const schedulePage = chrome.activePage?.route === "schedule"
+  const schedule = props.schedule
+  useEffect(() => {
+    if (!schedulePage || !schedule || !mainRef.current) return
+    return trackNextCourse(mainRef.current, schedule.state)
+  }, [schedulePage, schedule, chrome.routeKey])
 
   // Measure mobile masthead height into --nb-mobile-header-height.
   useLayoutEffect(() => {
@@ -227,6 +250,27 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     ]
   }, [chrome.accountItems, chrome.navGroups, t])
 
+  const inkPicker = (
+    <fieldset className="nb-ink-picker">
+      <legend>{t("shell.editionSection")}</legend>
+      <div className="nb-ink-options">
+        {INK_EDITIONS.map(({ id, labelKey, ink }) => (
+          <button
+            key={id}
+            type="button"
+            className="nb-ink-key"
+            data-nb-ink-select={id}
+            aria-pressed={inkEdition === id}
+            onClick={() => props.selectEdition(id)}
+          >
+            <span className="nb-ink-swatch" style={{ backgroundColor: ink }} aria-hidden="true" />
+            <span>{t(labelKey)}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
+
   const shellBody = (
     <div className="nb-shell-root" data-nb-shell="">
       {!chrome.hideChrome && (
@@ -268,6 +312,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
 
           <div className="nb-sidebar-footer">
             {sidebarFooterNode}
+            {inkPicker}
             <div className="nb-sidebar-controls">
               <button
                 type="button"
@@ -508,6 +553,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
             <DrawerDescription>{t("shell.matrixDesc")}</DrawerDescription>
           </DrawerHeader>
           <div className="nb-matrix-body">
+            {inkPicker}
             <section className="nb-nav-group">
               <div className="nb-nav-group-header">
                 <span className="nb-nav-group-code">SYS</span>

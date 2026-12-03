@@ -4,6 +4,8 @@ import {
   type PluginPageContribution,
   type PluginUIServiceSnapshot,
   type RouteLocation,
+  type ScheduleEffectiveSnapshot,
+  type ScheduleEntry,
 } from "@orahako/sdk"
 import neobrutalistShellPlugin, {
   buildMobileTabs,
@@ -16,6 +18,9 @@ import neobrutalistShellPlugin, {
   resolveActivePageForLocation,
   resolveRouteCode,
 } from "./index"
+
+import { resolveNextCourse } from "./schedule-focus"
+import { INK_EDITIONS, inkStore } from "./store"
 
 type ApplyContext = Parameters<typeof neobrutalistShellPlugin.apply>[0]
 
@@ -98,8 +103,9 @@ describe("hss.shell.neobrutalism", () => {
         translator: vi.fn(() => (key: string) => key),
         translate: vi.fn(() => undefined),
       },
+      effect: vi.fn(),
       storage: {
-        local: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() },
+        local: { getItem: vi.fn(async () => null), setItem: vi.fn(), removeItem: vi.fn() },
         secure: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() },
       },
     } as unknown as ApplyContext
@@ -209,6 +215,76 @@ describe("hss.shell.neobrutalism", () => {
     ])
   })
 
+  it("keeps an explicit ink choice after a fresh plugin instance hydrates", async () => {
+    let saved: string | null = null
+    const local = {
+      getItem: async () => saved,
+      setItem: async (_key: string, value: string) => { saved = value },
+      removeItem: async () => { saved = null },
+    }
+    const first = inkStore.create({ local, secure: local })
+    expect(first.source.getSnapshot()).toBe("poster-yellow")
+    first.actions.selectEdition("klein-cobalt")
+    first.dispose()
+    await expect.poll(() => saved).not.toBeNull()
+    const second = inkStore.create({ local, secure: local })
+    await expect.poll(second.hydrated.getSnapshot).toBe(true)
+    expect(second.source.getSnapshot()).toBe("klein-cobalt")
+    second.dispose()
+  })
+
+  it.each(INK_EDITIONS)("keeps $id foreground at or above 4.5:1", ({ ink, onInk }) => {
+    const [dark, light] = [ink, onInk].map((hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const srgb = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+      }) as [number, number, number]
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }).sort((a, b) => a - b) as [number, number]
+    expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it("finds the next class on the school date, excluding exams and ongoing classes", () => {
+    const first: ScheduleEntry = {
+      id: "first", title: "First", sourceId: "timetable", sourcePluginId: "orahako.schedule",
+      category: "course", date: "2026-12-04", weekDay: 5, sections: { startSection: 1, endSection: 2 },
+      time: { startMinute: 480, endMinute: 580 },
+    }
+    const later: ScheduleEntry = {
+      ...first, id: "later", sections: { startSection: 5, endSection: 6 },
+      time: { startMinute: 840, endMinute: 940 },
+    }
+    const snapshot: ScheduleEffectiveSnapshot = {
+      allEntries: [later, { ...first, id: "exam", category: "exam", time: { startMinute: 60, endMinute: 120 } },
+        { ...first, id: "tomorrow", date: "2026-12-05" }, first],
+      entries: [], sources: [], calendar: { currentWeek: 8, timeZone: "Asia/Shanghai", periods: [] },
+    }
+    expect(resolveNextCourse(snapshot, new Date("2026-12-03T19:00:00Z"))?.id).toBe("first")
+    expect(resolveNextCourse(snapshot, new Date("2026-12-04T00:00:00Z"))?.id).toBe("later")
+    expect(resolveNextCourse(snapshot, new Date("2026-12-04T06:00:00Z"))).toBeUndefined()
+  })
+
+  it("only considers undated recurring courses active this academic week", () => {
+    const recurring: ScheduleEntry = {
+      id: "recurring",
+      title: "Recurring",
+      sourceId: "timetable",
+      sourcePluginId: "orahako.schedule",
+      category: "course",
+      weekDay: 5,
+      weekList: [8],
+      sections: { startSection: 1, endSection: 2 },
+      time: { startMinute: 480, endMinute: 580 },
+    }
+    const snapshot: ScheduleEffectiveSnapshot = {
+      allEntries: [recurring], entries: [], sources: [],
+      calendar: { currentWeek: 8, timeZone: "Asia/Shanghai", periods: [] },
+    }
+    expect(resolveNextCourse(snapshot, new Date("2026-12-03T23:00:00Z"))?.id).toBe("recurring")
+    expect(resolveNextCourse(snapshot, new Date("2026-12-04T23:00:00Z"))).toBeUndefined()
+    expect(resolveNextCourse({ ...snapshot, calendar: { currentWeek: 9, timeZone: "Asia/Shanghai", periods: [] } }, new Date("2026-12-10T23:00:00Z"))).toBeUndefined()
+  })
+
   it("embeds @font-face declarations and scopes high-contrast screen-print CSS to data-orahako-shell", () => {
     const css = buildNeobrutalistShellCss({
       archivoUrl: "blob:archivo.woff2",
@@ -220,9 +296,6 @@ describe("hss.shell.neobrutalism", () => {
     expect(css).toContain('font-family: "NeoBrutal Condensed";')
     expect(css).toContain('url("blob:condensed.ttf")')
     expect(css).toContain('html[data-orahako-shell="neobrutalism"]')
-    expect(css).toContain("--nb-yellow: #ffde00;")
-    expect(css).toContain("--nb-lime: #b8ff01;")
-    expect(css).toContain("--nb-red: #ff2a00;")
     expect(css).toContain(".nb-dock-key[aria-current=\"page\"]")
     expect(css).toContain("[data-overview-course-progress]")
     expect(css).toContain("[data-gpa-summary]")
