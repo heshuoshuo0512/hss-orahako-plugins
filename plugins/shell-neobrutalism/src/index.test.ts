@@ -32,7 +32,7 @@ describe("hss.shell.neobrutalism", () => {
   it("declares a valid API v1 independent shell manifest", () => {
     expect(manifest.id).toBe(NEOBRUTAL_SHELL_PLUGIN_ID)
     expect(manifest.name).toBe("新粗野主义界面")
-    expect(manifest.version).toBe("1.0.0")
+    expect(manifest.version).toBe("1.1.0")
     expect(manifest.apiVersion).toBe(PLUGIN_API_VERSION)
     expect(manifest.kind).toBe("shell")
     expect(manifest.providerIndependent).toBe(true)
@@ -226,25 +226,36 @@ describe("hss.shell.neobrutalism", () => {
     }
     const first = inkStore.create({ local, secure: local })
     expect(first.source.getSnapshot()).toBe("poster-yellow")
-    first.actions.selectEdition("klein-cobalt")
+    first.actions.selectEdition("bauhaus-pop")
     first.dispose()
     await expect.poll(() => saved).not.toBeNull()
     const second = inkStore.create({ local, secure: local })
     await expect.poll(second.hydrated.getSnapshot).toBe(true)
-    expect(second.source.getSnapshot()).toBe("klein-cobalt")
+    expect(second.source.getSnapshot()).toBe("bauhaus-pop")
     second.dispose()
   })
 
-  it.each(INK_EDITIONS)("keeps $id foreground at or above 4.5:1", ({ ink, onInk }) => {
-    const [dark, light] = [ink, onInk].map((hex) => {
-      const [r, g, b] = [1, 3, 5].map((i) => {
-        const srgb = Number.parseInt(hex.slice(i, i + 2), 16) / 255
-        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
-      }) as [number, number, number]
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }).sort((a, b) => a - b) as [number, number]
-    expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5)
-  })
+  it.each(INK_EDITIONS)(
+    "keeps every pop ink and timetable sticker in $id at or above 4.5:1 contrast",
+    ({ colors, stickers }) => {
+      const ratio = (bg: string, fg: string) => {
+        const [dark, light] = [bg, fg]
+          .map((hex) => {
+            const [r, g, b] = [1, 3, 5].map((i) => {
+              const srgb = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+              return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+            }) as [number, number, number]
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+          })
+          .sort((a, b) => a - b) as [number, number]
+        return (light + 0.05) / (dark + 0.05)
+      }
+
+      for (const stop of [...colors, ...stickers]) {
+        expect(ratio(stop.bg, stop.fg)).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  )
 
   it("finds the next class on the school date, excluding exams and ongoing classes", () => {
     const first: ScheduleEntry = {

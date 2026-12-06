@@ -256,7 +256,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     <fieldset className="nb-ink-picker">
       <legend>{t("shell.editionSection")}</legend>
       <div className="nb-ink-options">
-        {INK_EDITIONS.map(({ id, labelKey, ink }) => (
+        {INK_EDITIONS.map(({ id, labelKey, colors }) => (
           <button
             key={id}
             type="button"
@@ -265,7 +265,11 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
             aria-pressed={inkEdition === id}
             onClick={() => props.selectEdition(id)}
           >
-            <span className="nb-ink-swatch" style={{ backgroundColor: ink }} aria-hidden="true" />
+            <span className="nb-ink-swatch-bar" aria-hidden="true">
+              {colors.slice(0, 4).map((stop, idx) => (
+                <span key={idx} style={{ backgroundColor: stop.bg }} />
+              ))}
+            </span>
             <span>{t(labelKey)}</span>
           </button>
         ))}
