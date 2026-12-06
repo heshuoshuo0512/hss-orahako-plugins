@@ -129,6 +129,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const { edition: inkEdition, layout: layoutMode, vibe: vibeMode } = styleState
 
   const [matrixOpen, setMatrixOpen] = useState(false)
+  const [drawerTab, setDrawerTab] = useState<"modules" | "studio">("modules")
   const [refreshing, setRefreshing] = useState(false)
   const refreshingRef = useRef(false)
   const refreshTokenRef = useRef(0)
@@ -428,7 +429,26 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
 
           <div className="nb-sidebar-footer">
             {sidebarFooterNode}
-            {styleStudioNode}
+            <button
+              type="button"
+              data-nb-sidebar-studio=""
+              className="nb-studio-launch-btn"
+              onClick={() => {
+                props.performHaptic("segmentTick")
+                setDrawerTab("studio")
+                setMatrixOpen(true)
+              }}
+            >
+              <span className="nb-ink-swatch-bar" aria-hidden="true">
+                {(INK_EDITIONS.find((item) => item.id === inkEdition) ?? INK_EDITIONS[0]!)
+                  .colors.slice(0, 4)
+                  .map((stop, idx) => (
+                    <span key={idx} style={{ backgroundColor: stop.bg }} />
+                  ))}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-left">{t("shell.tabStudio")}</span>
+              <BrutalSliders className="size-4 shrink-0" />
+            </button>
             <div className="nb-sidebar-controls">
               <button
                 type="button"
@@ -496,9 +516,24 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   <button
                     type="button"
                     className="nb-ticker-key"
+                    data-nb-style-open=""
+                    onClick={() => {
+                      props.performHaptic("segmentTick")
+                      setDrawerTab("studio")
+                      setMatrixOpen(true)
+                    }}
+                    aria-label={t("shell.tabStudio")}
+                  >
+                    <BrutalSliders className="size-3" />
+                    <span>STYLE</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nb-ticker-key"
                     data-nb-matrix-open=""
                     onClick={() => {
                       props.performHaptic("segmentTick")
+                      setDrawerTab("modules")
                       setMatrixOpen(true)
                     }}
                     aria-label={t("shell.openMatrix")}
@@ -622,6 +657,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   className="nb-ctrl-btn"
                   onClick={() => {
                     props.performHaptic("segmentTick")
+                    setDrawerTab("studio")
                     setMatrixOpen(true)
                   }}
                   aria-label={t("shell.openMatrix")}
@@ -736,93 +772,121 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
       {/* Style Studio & All-Modules Brutalist Command Matrix Drawer */}
       <Drawer open={matrixOpen} onOpenChange={setMatrixOpen}>
         <DrawerContent data-nb-matrix="" className="nb-matrix-drawer">
-          <DrawerHeader>
+          <DrawerHeader className="pb-2">
             <DrawerTitle>{t("shell.matrixTitle")}</DrawerTitle>
             <DrawerDescription>{t("shell.matrixDesc")}</DrawerDescription>
-          </DrawerHeader>
-          <div className="nb-matrix-body">
-            {styleStudioNode}
-
-            <section className="nb-nav-group">
-              <div className="nb-nav-group-header">
-                <span className="nb-nav-group-code">SYS</span>
-                <span>{t("shell.polaritySection")}</span>
-              </div>
-              <div className="nb-polarity-bar">
-                {(
-                  [
-                    ["light", t("shell.modeLight")],
-                    ["dark", t("shell.modeDark")],
-                    ["system", t("shell.modeSystem")],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className="nb-polarity-opt"
-                    data-active={appearance.colorMode === mode ? "true" : "false"}
-                    onClick={() => props.setColorMode(mode)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {allMatrixGroups.map((group) => (
-              <section key={group.group} className="nb-nav-group">
-                <div className="nb-nav-group-header">
-                  <span className="nb-nav-group-code">{group.groupCode}</span>
-                  <span>{group.label}</span>
-                </div>
-                <div className="nb-matrix-grid">
-                  {group.items.map((item) => {
-                    const Icon = item.icon
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-active={item.isActive ? "true" : "false"}
-                        className="nb-matrix-card"
-                        onClick={() => {
-                          setMatrixOpen(false)
-                          item.onNavigate()
-                        }}
-                      >
-                        <span className="nb-matrix-badge">{item.indexCode}</span>
-                        <Icon className="size-4 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-            ))}
-
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="nb-drawer-tabs" data-vaul-no-drag="">
               <button
                 type="button"
-                className="nb-ctrl-btn"
-                onClick={() => {
-                  setMatrixOpen(false)
-                  props.navigateToSettings()
-                }}
+                className="nb-drawer-tab"
+                data-nb-drawer-tab="modules"
+                data-active={drawerTab === "modules" ? "true" : "false"}
+                onClick={() => setDrawerTab("modules")}
               >
-                <BrutalSettings className="size-4" />
-                <span>{t("shell.settings")}</span>
+                <BrutalGrid className="size-4 shrink-0" />
+                <span>{t("shell.tabModules")}</span>
               </button>
               <button
                 type="button"
-                className="nb-ctrl-btn"
-                onClick={() => {
-                  setMatrixOpen(false)
-                  selectShell(undefined)
-                }}
+                className="nb-drawer-tab"
+                data-nb-drawer-tab="studio"
+                data-active={drawerTab === "studio" ? "true" : "false"}
+                onClick={() => setDrawerTab("studio")}
               >
-                <BrutalExit className="size-4" />
-                <span>{t("shell.restoreDefault")}</span>
+                <BrutalSliders className="size-4 shrink-0" />
+                <span>{t("shell.tabStudio")}</span>
               </button>
             </div>
+          </DrawerHeader>
+          <div className="nb-matrix-body" data-vaul-no-drag="">
+            {drawerTab === "modules" ? (
+              <>
+                {allMatrixGroups.map((group) => (
+                  <section key={group.group} className="nb-nav-group">
+                    <div className="nb-nav-group-header">
+                      <span className="nb-nav-group-code">{group.groupCode}</span>
+                      <span>{group.label}</span>
+                    </div>
+                    <div className="nb-matrix-grid">
+                      {group.items.map((item) => {
+                        const Icon = item.icon
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-active={item.isActive ? "true" : "false"}
+                            className="nb-matrix-card"
+                            onClick={() => {
+                              setMatrixOpen(false)
+                              item.onNavigate()
+                            }}
+                          >
+                            <span className="nb-matrix-badge">{item.indexCode}</span>
+                            <Icon className="size-4 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </section>
+                ))}
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    className="nb-ctrl-btn"
+                    onClick={() => {
+                      setMatrixOpen(false)
+                      props.navigateToSettings()
+                    }}
+                  >
+                    <BrutalSettings className="size-4" />
+                    <span>{t("shell.settings")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nb-ctrl-btn"
+                    onClick={() => {
+                      setMatrixOpen(false)
+                      selectShell(undefined)
+                    }}
+                  >
+                    <BrutalExit className="size-4" />
+                    <span>{t("shell.restoreDefault")}</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {styleStudioNode}
+
+                <section className="nb-nav-group">
+                  <div className="nb-nav-group-header">
+                    <span className="nb-nav-group-code">SYS</span>
+                    <span>{t("shell.polaritySection")}</span>
+                  </div>
+                  <div className="nb-polarity-bar">
+                    {(
+                      [
+                        ["light", t("shell.modeLight")],
+                        ["dark", t("shell.modeDark")],
+                        ["system", t("shell.modeSystem")],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className="nb-polarity-opt"
+                        data-active={appearance.colorMode === mode ? "true" : "false"}
+                        onClick={() => props.setColorMode(mode)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
           </div>
         </DrawerContent>
       </Drawer>

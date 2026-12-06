@@ -416,6 +416,32 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   gap: 0.5rem;
 }
 
+.nb-studio-launch-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.35rem;
+  padding: 0 0.65rem;
+  border: 2.5px solid var(--nb-ink);
+  background-color: var(--nb-c2);
+  color: var(--nb-on-c2);
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 0 var(--nb-shadow);
+  cursor: pointer;
+}
+
+.nb-studio-launch-btn:hover {
+  background-color: var(--nb-c1);
+  color: var(--nb-on-c1);
+}
+
+.nb-studio-launch-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
 .nb-sidebar-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -559,6 +585,12 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   font-weight: 700;
   letter-spacing: 0.08em;
   cursor: pointer;
+}
+
+.nb-ticker-key[data-nb-style-open] {
+  background-color: var(--nb-c2);
+  color: var(--nb-on-c2);
+  border-color: #ffffff;
 }
 
 .nb-ticker-key[data-nb-matrix-open] {
@@ -1010,15 +1042,50 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   max-height: calc(90dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) !important;
 }
 
+.nb-drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+
+.nb-drawer-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2.35rem;
+  border: 2.5px solid var(--nb-ink);
+  background-color: var(--nb-slab);
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 0 var(--nb-shadow);
+  cursor: pointer;
+}
+
+.nb-drawer-tab[data-active="true"] {
+  background-color: var(--nb-c1);
+  color: var(--nb-on-c1);
+}
+
 .nb-matrix-body {
-  max-height: calc(78dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(74dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-  padding: 0.85rem 1rem calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 0.75rem 1rem calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.nb-matrix-body :where(button, a) {
+  touch-action: pan-y manipulation;
 }
 
 .nb-matrix-grid {
@@ -2045,6 +2112,8 @@ html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] :is(
   .nb-matrix-card,
   .nb-ink-key,
   .nb-style-chip,
+  .nb-studio-launch-btn,
+  .nb-drawer-tab,
   .nb-ctrl-btn,
   .nb-back-key,
   [data-slot="input"],
@@ -2110,6 +2179,8 @@ html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] :is(
   .nb-matrix-card,
   .nb-ink-key,
   .nb-style-chip,
+  .nb-studio-launch-btn,
+  .nb-drawer-tab,
   .nb-ctrl-btn,
   .nb-stamp-box,
   .nb-back-key,
