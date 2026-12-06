@@ -54,6 +54,7 @@ export const neobrutalShellChildren = {
   "shell.banner": { kind: "list" },
   "shell.activity": { kind: "list" },
   "shell.header.actions": { kind: "list" },
+  "shell.header.below": { kind: "list" },
   "shell.sidebar.footer": { kind: "list" },
   "shell.overlay": { kind: "list" },
 } as const
@@ -104,7 +105,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const [refreshing, setRefreshing] = useState(false)
   const refreshingRef = useRef(false)
   const refreshTokenRef = useRef(0)
-  const headerRef = useRef<HTMLElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
   const bottomNavRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
 
@@ -234,6 +235,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const bannerNode = renderSlot("shell.banner")
   const activityNode = renderSlot("shell.activity")
   const headerActionsNode = renderSlot("shell.header.actions")
+  const headerBelowNode = renderSlot("shell.header.below")
   const sidebarFooterNode = renderSlot("shell.sidebar.footer")
   const overlayNode = renderSlot("shell.overlay")
 
@@ -353,10 +355,9 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
 
       <div className="nb-workspace">
         {!chrome.hideChrome && (
-          <>
+          <div ref={headerRef} className="nb-header-host">
             {/* Mobile Two-Deck Street-Poster Masthead */}
             <header
-              ref={headerRef}
               data-shell-header=""
               data-nb-header=""
               data-nb-compact={chrome.compactHeader ? "true" : "false"}
@@ -485,7 +486,8 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                 </button>
               </div>
             </header>
-          </>
+            {headerBelowNode}
+          </div>
         )}
 
         <main

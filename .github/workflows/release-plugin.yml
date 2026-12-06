@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (<plugin-id>@<version>), e.g. hss.theme.neobrutalism@1.0.0"
+        description: "Release tag (<plugin-id>@<version>), e.g. hss.shell.neobrutalism@1.0.0"
         required: true
         type: string
       changelog:

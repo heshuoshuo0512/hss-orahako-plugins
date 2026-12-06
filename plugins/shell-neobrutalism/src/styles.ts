@@ -425,10 +425,15 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   flex-direction: column;
 }
 
-.nb-mobile-header {
+.nb-header-host {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 35;
+  display: flex;
+  flex-direction: column;
+}
+
+.nb-mobile-header {
   display: flex;
   flex-direction: column;
   background-color: var(--nb-slab);
@@ -437,9 +442,31 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 }
 
 @media (min-width: 768px) {
+  .nb-header-host {
+    position: relative;
+    inset: auto;
+    z-index: 25;
+  }
+
   .nb-mobile-header {
     display: none;
   }
+}
+
+.nb-header-host [data-network-detailed-bar] > div {
+  border-bottom: 2.5px solid var(--nb-ink) !important;
+  background-color: var(--nb-slab) !important;
+  color: var(--foreground) !important;
+  backdrop-filter: none !important;
+}
+
+.nb-header-host [data-network-debug-panel] > div {
+  border: 3px solid var(--nb-ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--nb-slab) !important;
+  color: var(--foreground) !important;
+  box-shadow: 6px 6px 0 0 var(--nb-shadow) !important;
+  backdrop-filter: none !important;
 }
 
 .nb-ticker {

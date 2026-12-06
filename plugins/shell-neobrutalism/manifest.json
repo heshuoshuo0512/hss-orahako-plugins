@@ -9,7 +9,7 @@
   "entry": "dist/index.js",
   "minAppVersion": "0.15.0",
   "inject": ["ui", "slots", "router", "navigation", "i18n", "storage", "assets"],
-  "description": "豪放粗犷的街头海报风新粗野主义独立壳层（Shell）：双层报刊刊头、机械按键底栏、全模块指令矩阵抽屉、内置几何重黑字体与高饱和丝网印撞色全页面重塑。",
+  "description": "豪放粗犷的街头海报风新粗野主义独立壳层（Shell）：双层报刊刊头、机械按键底栏、全模块指令矩阵抽屉、内置几何重黑字体与四套丝网印油墨版全页面重塑。",
   "author": "heshuoshuo0512",
   "homepage": "https://github.com/heshuoshuo0512/hss-orahako-plugins/tree/main/plugins/shell-neobrutalism"
 }

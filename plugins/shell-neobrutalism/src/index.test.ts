@@ -113,6 +113,8 @@ describe("hss.shell.neobrutalism", () => {
     await neobrutalistShellPlugin.apply(ctx, {})
 
     expect(declaredSlots.sort()).toEqual(Object.keys(neobrutalShellChildren).sort())
+    expect(declaredSlots).toContain("shell.header.below")
+    expect(declaredSlots).toHaveLength(7)
     expect(registeredSpec).toBeDefined()
     expect(registeredSpec?.id).toBe(NEOBRUTAL_SHELL_ID)
     expect(registeredSpec?.name).toBe("新粗野主义界面")
