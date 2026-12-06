@@ -55,7 +55,7 @@ export function buildNeobrutalistShellCss(fonts: NeobrutalFontUrls = {}): string
     .filter(Boolean)
     .join("\n")
 
-  const defaultEdition = INK_EDITIONS[0]!
+  const defaultEdition = INK_EDITIONS[0]
   const defaultColorVars = defaultEdition.colors
     .map((stop, idx) => `  --nb-c${idx + 1}: ${stop.bg};\n  --nb-on-c${idx + 1}: ${stop.fg};`)
     .join("\n")
@@ -1073,16 +1073,13 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   gap: 0.65rem;
 }
 
-.nb-haptic-header {
+.nb-haptic-legend {
   display: flex;
+  width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   margin-bottom: 0.28rem;
-}
-
-.nb-haptic-header legend {
-  margin-bottom: 0 !important;
 }
 
 .nb-haptic-status {
@@ -1973,6 +1970,42 @@ html[data-orahako-shell="neobrutalism"] .leaflet-container * {
 html[data-orahako-shell="neobrutalism"] .fixed.inset-0.touch-none {
   border: 0 !important;
   box-shadow: none !important;
+}
+
+/* Pull-to-refresh indicator bubble: Neo-Brutalist badge + smooth circular spinner ring */
+html[data-orahako-shell="neobrutalism"] [data-ptr-indicator] {
+  z-index: 34 !important;
+}
+
+html[data-orahako-shell="neobrutalism"] [data-ptr-bubble] {
+  border: 2.5px solid var(--nb-ink) !important;
+  background-color: var(--nb-c1) !important;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow) !important;
+}
+
+html[data-orahako-shell="neobrutalism"] [data-ptr-bubble] > span {
+  border-radius: 9999px !important;
+  border-color: rgba(10, 10, 10, 0.24) !important;
+  border-top-color: var(--nb-on-c1) !important;
+}
+
+/* Landscape camera-cutout safe-area support on mobile */
+@media (max-width: 767px) {
+  .nb-mobile-header,
+  .nb-dock {
+    padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+    padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Respect user reduced-motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  html[data-orahako-shell="neobrutalism"] *,
+  html[data-orahako-shell="neobrutalism"] *::before,
+  html[data-orahako-shell="neobrutalism"] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 /* ================================================================== *

@@ -33,7 +33,7 @@ describe("hss.shell.neobrutalism", () => {
   it("declares a valid API v1 independent shell manifest", () => {
     expect(manifest.id).toBe(NEOBRUTAL_SHELL_PLUGIN_ID)
     expect(manifest.name).toBe("新粗野主义界面")
-    expect(manifest.version).toBe("1.3.0")
+    expect(manifest.version).toBe("1.3.1")
     expect(manifest.apiVersion).toBe(PLUGIN_API_VERSION)
     expect(manifest.kind).toBe("shell")
     expect(manifest.providerIndependent).toBe(true)
@@ -267,10 +267,25 @@ describe("hss.shell.neobrutalism", () => {
     }
   })
 
-  it("adapts host PluginHapticsService + native.haptics@1 across all/chrome/off modes", async () => {
+  it("adapts host PluginHapticsService + native.haptics@1 and falls back to navigator.vibrate when ROM rejects View haptics", async () => {
     let mode: "all" | "chrome" | "off" = "all"
     let hostEnabled = true
-    const performed: string[] = []
+    let romAcceptsViewHaptics = true
+    const nativeCalls: string[] = []
+    const webVibrates: Array<number | number[]> = []
+
+    const originalNavigator = globalThis.navigator
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {
+        userAgent: "Mozilla/5.0 (Linux; Android 15; V2324A)",
+        maxTouchPoints: 5,
+        vibrate: (pattern: number | number[]) => {
+          webVibrates.push(pattern)
+          return true
+        },
+      },
+    })
 
     const controller = createBrutalHapticsController({
       getMode: () => mode,
@@ -280,9 +295,7 @@ describe("hss.shell.neobrutalism", () => {
         setEnabled: (next: boolean) => {
           hostEnabled = next
         },
-        perform: (effect) => {
-          performed.push(effect)
-        },
+        perform: vi.fn(),
         getCapabilities: async () => ({ hasVibrator: true }),
       },
       native: {
@@ -291,7 +304,13 @@ describe("hss.shell.neobrutalism", () => {
         capabilities: {
           has: (id: string) => id === "native.haptics@1",
           list: () => [{ id: "native.haptics", version: 1, methods: ["perform", "getCapabilities"] }],
-          invoke: vi.fn(),
+          invoke: vi.fn(async (_id: string, method: string, payload?: { effect?: string }) => {
+            if (method === "perform" && payload?.effect) {
+              nativeCalls.push(payload.effect)
+              return { performed: romAcceptsViewHaptics }
+            }
+            return { hasVibrator: true }
+          }),
         },
       } as never,
     })
@@ -300,33 +319,53 @@ describe("hss.shell.neobrutalism", () => {
 
     vi.useFakeTimers()
     try {
+      // 1. When Android View haptics succeeds (performed: true), navigator.vibrate is NOT called
       controller.perform("segmentTick")
       controller.performInnerTap()
-      expect(performed).toEqual(["segmentTick"])
+      await vi.runAllTimersAsync()
+      expect(nativeCalls).toEqual(["segmentTick"])
+      expect(webVibrates).toEqual([])
 
-      // Advance past 45ms debounce window so inner-page mechanical tap fires in "all" mode
+      // 2. Advance past 45ms debounce window -> inner-page mechanical tap fires
       vi.advanceTimersByTime(50)
       controller.performInnerTap()
-      expect(performed).toEqual(["segmentTick", "tap"])
+      await vi.runAllTimersAsync()
+      expect(nativeCalls).toEqual(["segmentTick", "tap"])
+      expect(webVibrates).toEqual([])
 
-      // In "chrome" mode, shell haptics fire while inner-page tap delegation stays silent
+      // 3. On vivo OriginOS where ViewCompat.performHapticFeedback returns performed: false,
+      //    controller automatically falls back to WebView navigator.vibrate!
+      romAcceptsViewHaptics = false
+      vi.advanceTimersByTime(50)
+      controller.perform("confirm")
+      await vi.runAllTimersAsync()
+      expect(nativeCalls).toEqual(["segmentTick", "tap", "confirm"])
+      expect(webVibrates).toEqual([[10, 26, 16]])
+
+      // 4. In "chrome" mode, shell haptics fire while inner-page tap delegation stays silent
       mode = "chrome"
       vi.advanceTimersByTime(50)
       controller.performInnerTap()
-      controller.perform("confirm")
-      expect(performed).toEqual(["segmentTick", "tap", "confirm"])
+      controller.perform("tap")
+      await vi.runAllTimersAsync()
+      expect(nativeCalls).toEqual(["segmentTick", "tap", "confirm", "tap"])
 
-      // In "off" mode or when host haptics is disabled, all effects stay silent
+      // 5. In "off" mode or when host haptics is disabled, both native and web fallback stay silent
       mode = "off"
       controller.perform("tap")
-      expect(performed).toEqual(["segmentTick", "tap", "confirm"])
-
       mode = "all"
       controller.setHostEnabled(false)
       controller.perform("tap")
-      expect(performed).toEqual(["segmentTick", "tap", "confirm"])
+      await vi.runAllTimersAsync()
+      expect(nativeCalls).toHaveLength(4)
+      expect(webVibrates).toEqual([[10, 26, 16], 10])
     } finally {
+      controller.dispose()
       vi.useRealTimers()
+      Object.defineProperty(globalThis, "navigator", {
+        configurable: true,
+        value: originalNavigator,
+      })
     }
   })
 

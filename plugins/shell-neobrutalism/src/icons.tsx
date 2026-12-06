@@ -32,17 +32,6 @@ export function BrutalRefresh(props: IconProps) {
   )
 }
 
-export function BrutalGrid(props: IconProps) {
-  return (
-    <svg {...baseProps} {...props}>
-      <rect x="3.5" y="3.5" width="7" height="7" />
-      <rect x="13.5" y="3.5" width="7" height="7" />
-      <rect x="3.5" y="13.5" width="7" height="7" />
-      <rect x="13.5" y="13.5" width="7" height="7" />
-    </svg>
-  )
-}
-
 export function BrutalSun(props: IconProps) {
   return (
     <svg {...baseProps} {...props}>
@@ -75,15 +64,6 @@ export function BrutalExit(props: IconProps) {
       <path d="M10 4H4V20H10" />
       <path d="M9 12H20" />
       <path d="M15 7L20 12L15 17" />
-    </svg>
-  )
-}
-
-export function BrutalClose(props: IconProps) {
-  return (
-    <svg {...baseProps} {...props}>
-      <path d="M5 5L19 19" />
-      <path d="M19 5L5 19" />
     </svg>
   )
 }

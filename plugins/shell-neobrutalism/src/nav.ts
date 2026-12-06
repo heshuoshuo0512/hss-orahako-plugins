@@ -165,6 +165,15 @@ export function buildNavGroups(options: {
   readonly accountItems: readonly BrutalNavItem[]
 } {
   const sidebarAppNav = options.appNav.filter((item) => item.sidebar !== false)
+  const pageMap = new Map<string, PluginPageContribution>()
+  for (const page of options.pages) {
+    pageMap.set(`${page.pluginId}:${page.id}`, page)
+  }
+  const pluginNavCounts = new Map<string, number>()
+  for (const item of options.appNav) {
+    pluginNavCounts.set(item.pluginId, (pluginNavCounts.get(item.pluginId) ?? 0) + 1)
+  }
+
   const grouped = new Map<string, AppNavContribution[]>()
   for (const item of sidebarAppNav) {
     const list = grouped.get(item.group)
@@ -182,14 +191,11 @@ export function buildNavGroups(options: {
 
   let globalCounter = 1
   const toItem = (item: AppNavContribution): BrutalNavItem => {
-    const targetPage = options.pages.find(
-      (candidate) => candidate.pluginId === item.pluginId && candidate.id === item.page
-    )
+    const targetPage = pageMap.get(`${item.pluginId}:${item.page}`)
     const rawHref = pluginPageHref(item.pluginId, item.page, item.params)
     const active = options.activePage
       ? options.activePage.pluginId === item.pluginId &&
-        (options.activePage.id === item.page ||
-          options.appNav.filter((cand) => cand.pluginId === item.pluginId).length === 1)
+        (options.activePage.id === item.page || pluginNavCounts.get(item.pluginId) === 1)
       : false
     const indexCode = padIndex(globalCounter++)
 
@@ -249,6 +255,11 @@ export function buildMobileTabs(options: {
     params?: Readonly<Record<string, string | number>>
   ) => void
 }): readonly BrutalMobileTab[] {
+  const pageMap = new Map<string, PluginPageContribution>()
+  for (const page of options.pages) {
+    pageMap.set(`${page.pluginId}:${page.id}`, page)
+  }
+
   const activePluginId = options.activePage?.pluginId
   const activePageId = options.activePage?.id
   const scopedItems = activePluginId ? options.navigation.forScope("plugin", activePluginId) : []
@@ -262,9 +273,7 @@ export function buildMobileTabs(options: {
       options.locationParams
     )
     return scopedItems.map((item, idx) => {
-      const targetPage = options.pages.find(
-        (candidate) => candidate.pluginId === item.pluginId && candidate.id === item.page
-      )
+      const targetPage = pageMap.get(`${item.pluginId}:${item.page}`)
       const rawHref = pluginPageHref(item.pluginId, item.page, item.params)
       return {
         id: item.id,
@@ -292,9 +301,7 @@ export function buildMobileTabs(options: {
     .filter((item) => item.primary === true)
 
   return appPrimary.map((item, idx) => {
-    const targetPage = options.pages.find(
-      (candidate) => candidate.pluginId === item.pluginId && candidate.id === item.page
-    )
+    const targetPage = pageMap.get(`${item.pluginId}:${item.page}`)
     const rawHref = pluginPageHref(item.pluginId, item.page, item.params)
     const isActive = options.activePage ? options.activePage.pluginId === item.pluginId : false
     return {

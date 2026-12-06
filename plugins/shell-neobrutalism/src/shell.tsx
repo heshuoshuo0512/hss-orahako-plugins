@@ -143,7 +143,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const location = props.useLocation()
   const uiSnapshot = props.useUi()
   // Subscribe to navigation revisions so dynamic provider/plugin routes re-render immediately.
-  props.useNavRevision()
+  const navRevision = props.useNavRevision()
   const appearance = props.useAppearance()
   const styleState = normalizeShellStyleState(props.useShellStyle())
   const { edition: inkEdition, layout: layoutMode, vibe: vibeMode, haptics: hapticMode } = styleState
@@ -154,11 +154,25 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const [refreshing, setRefreshing] = useState(false)
   const refreshingRef = useRef(false)
   const refreshTokenRef = useRef(0)
+  const performHapticRef = useRef(props.performHaptic)
   const headerRef = useRef<HTMLDivElement>(null)
   const bottomNavRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
 
-  const chrome = props.resolveChrome(location, uiSnapshot, locale)
+  useEffect(() => {
+    performHapticRef.current = props.performHaptic
+  }, [props.performHaptic])
+
+  const chrome = useMemo(
+    () => props.resolveChrome(location, uiSnapshot, locale),
+    // navRevision invalidates cached navigation queries when dynamic routes mount/unmount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [props.resolveChrome, location, uiSnapshot, locale, navRevision]
+  )
+  const activeEdition = useMemo(
+    () => INK_EDITIONS.find((item) => item.id === inkEdition) ?? INK_EDITIONS[0],
+    [inkEdition]
+  )
   const shellCss = useMemo(() => buildNeobrutalistShellCss(props.fontUrls), [props.fontUrls])
   const isDark = appearance.isDark
   const pagePullRefresh = chrome.activePage?.pullRefresh
@@ -285,6 +299,50 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
       refreshingRef.current = false
     }
   }, [])
+
+  // Align with official DefaultShell: subtle physical detent when scrolling hits top or bottom boundary.
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.addEventListener !== "function") return
+    const docEl = typeof document !== "undefined" ? document.documentElement : null
+    if (!docEl) return
+
+    let lastEdge: "top" | "middle" | "bottom" = "top"
+    let lastEdgeHapticAt = 0
+    let cachedMaxScroll = docEl.scrollHeight - window.innerHeight
+    const refreshMaxScroll = () => {
+      cachedMaxScroll = docEl.scrollHeight - window.innerHeight
+    }
+    const resizeObserver =
+      typeof ResizeObserver === "function" ? new ResizeObserver(refreshMaxScroll) : null
+    resizeObserver?.observe(docEl)
+
+    const onScroll = () => {
+      if (cachedMaxScroll <= 24) {
+        lastEdge = "top"
+        return
+      }
+      const y = window.scrollY
+      const edge: "top" | "middle" | "bottom" =
+        y <= 1 ? "top" : y >= cachedMaxScroll - 1 ? "bottom" : "middle"
+      if (edge !== "middle" && lastEdge === "middle") {
+        const now = Date.now()
+        if (now - lastEdgeHapticAt >= 260) {
+          lastEdgeHapticAt = now
+          performHapticRef.current("segmentFrequentTick")
+        }
+      }
+      lastEdge = edge
+    }
+
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", refreshMaxScroll, { passive: true })
+    return () => {
+      resizeObserver?.disconnect()
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", refreshMaxScroll)
+    }
+  }, [chrome.routeKey])
 
   const handlePageRefresh = useCallback(() => {
     if (!pagePullRefresh || refreshingRef.current) return
@@ -433,11 +491,9 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
               }}
             >
               <span className="nb-ink-swatch-bar" aria-hidden="true">
-                {(INK_EDITIONS.find((item) => item.id === inkEdition) ?? INK_EDITIONS[0]!)
-                  .colors.slice(0, 4)
-                  .map((stop, idx) => (
-                    <span key={idx} style={{ backgroundColor: stop.bg }} />
-                  ))}
+                {activeEdition.colors.slice(0, 4).map((stop, idx) => (
+                  <span key={idx} style={{ backgroundColor: stop.bg }} />
+                ))}
               </span>
               <span className="min-w-0 flex-1 truncate text-left">{t("shell.matrixTitle")}</span>
               <BrutalSliders className="size-4 shrink-0" />
@@ -848,12 +904,12 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
               </fieldset>
 
               <fieldset className="nb-ink-picker">
-                <div className="nb-haptic-header">
-                  <legend>{t("shell.hapticSection")}</legend>
+                <legend className="nb-haptic-legend">
+                  <span>{t("shell.hapticSection")}</span>
                   <span className="nb-haptic-status" data-status={hardwareStatus}>
                     {hapticStatusLabel}
                   </span>
-                </div>
+                </legend>
                 <div className="nb-layout-options">
                   {HAPTIC_MODES.map(({ id, code, labelKey }) => (
                     <button

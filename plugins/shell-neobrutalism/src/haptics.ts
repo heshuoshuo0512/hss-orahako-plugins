@@ -10,7 +10,12 @@ import {
 } from "@orahako/sdk"
 import type { BrutalHapticMode } from "./store"
 
-export type BrutalHapticsHardwareStatus = "checking" | "native" | "web" | "no-vibrator" | "unsupported"
+export type BrutalHapticsHardwareStatus =
+  | "checking"
+  | "native"
+  | "web"
+  | "no-vibrator"
+  | "unsupported"
 
 export interface BrutalHapticsController {
   readonly hostEnabled: ObservableSource<boolean>
@@ -18,22 +23,23 @@ export interface BrutalHapticsController {
   perform(effect: HapticEffect): void
   performInnerTap(): void
   setHostEnabled(enabled: boolean): void
+  dispose(): void
 }
 
 const WEB_VIBRATE_PATTERNS: Readonly<Record<HapticEffect, number | number[]>> = {
-  tap: 8,
-  longPress: 18,
-  segmentTick: 5,
-  segmentFrequentTick: 3,
-  toggleOn: [6, 22, 10],
-  toggleOff: 7,
-  gestureThresholdActivate: 10,
-  gestureThresholdDeactivate: 5,
-  dragStart: 9,
-  gestureStart: 6,
-  gestureEnd: [6, 20, 10],
-  confirm: [8, 26, 14],
-  reject: [14, 26, 14, 26, 18],
+  tap: 10,
+  longPress: 22,
+  segmentTick: 7,
+  segmentFrequentTick: 4,
+  toggleOn: [8, 22, 12],
+  toggleOff: 8,
+  gestureThresholdActivate: 12,
+  gestureThresholdDeactivate: 6,
+  dragStart: 10,
+  gestureStart: 7,
+  gestureEnd: [8, 20, 12],
+  confirm: [10, 26, 16],
+  reject: [16, 26, 16, 26, 20],
 }
 
 function isIosTouchWeb(): boolean {
@@ -51,6 +57,15 @@ function canUseNavigatorVibrate(): boolean {
   )
 }
 
+function triggerWebVibrate(effect: HapticEffect): boolean {
+  if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return false
+  try {
+    return navigator.vibrate(WEB_VIBRATE_PATTERNS[effect])
+  } catch {
+    return false
+  }
+}
+
 const STATIC_TRUE_SOURCE: ObservableSource<boolean> = {
   getSnapshot: () => true,
   subscribe: () => () => {},
@@ -64,6 +79,7 @@ export function createBrutalHapticsController(options: {
   const { getMode, haptics, native } = options
   const hardwareStatus = createObservableSource<BrutalHapticsHardwareStatus>("checking")
   let lastTriggerAt = 0
+  let disposed = false
 
   const detectCapabilities = async (): Promise<void> => {
     try {
@@ -72,12 +88,13 @@ export function createBrutalHapticsController(options: {
         : native
           ? await getHapticsCapabilities(native)
           : null
+      if (disposed) return
       if (caps !== null) {
         hardwareStatus.set(caps.hasVibrator ? "native" : "no-vibrator")
         return
       }
     } catch {
-      // Fall through to capability/web detection.
+      if (disposed) return
     }
 
     if (native?.isNative && native.capabilities.has(NATIVE_HAPTICS_CAPABILITY)) {
@@ -94,32 +111,36 @@ export function createBrutalHapticsController(options: {
   void detectCapabilities()
 
   const dispatchEffect = (effect: HapticEffect): void => {
+    if (disposed) return
     if (haptics && !haptics.isEnabled()) return
+    lastTriggerAt = Date.now()
 
+    // On Android Native, invoke `native.haptics@1` directly so we can inspect its
+    // `{ performed: boolean }` return value. On custom ROMs like vivo OriginOS where
+    // `ViewCompat.performHapticFeedback` returns `false` when system touch-haptics is
+    // off or when `SEGMENT_TICK`/`CONTEXT_CLICK` lacks a ROM waveform, fall back to
+    // WebView `navigator.vibrate` (permitted via the APK's `android.permission.VIBRATE`).
     if (native?.isNative && native.capabilities.has(NATIVE_HAPTICS_CAPABILITY)) {
-      if (haptics) {
-        haptics.perform(effect)
-      } else {
-        void performNativeSdkHaptic(native, effect).catch(() => {})
-      }
-      lastTriggerAt = Date.now()
+      void performNativeSdkHaptic(native, effect)
+        .then((performed) => {
+          if (!performed && !disposed && (!haptics || haptics.isEnabled())) {
+            triggerWebVibrate(effect)
+          }
+        })
+        .catch(() => {
+          if (!disposed && (!haptics || haptics.isEnabled())) {
+            triggerWebVibrate(effect)
+          }
+        })
       return
     }
 
     if (!native?.isNative && canUseNavigatorVibrate() && !isIosTouchWeb()) {
-      try {
-        navigator.vibrate(WEB_VIBRATE_PATTERNS[effect])
-        lastTriggerAt = Date.now()
-        return
-      } catch {
-        // Ignore browser vibration permission restrictions.
-      }
+      triggerWebVibrate(effect)
+      return
     }
 
-    if (haptics) {
-      haptics.perform(effect)
-      lastTriggerAt = Date.now()
-    }
+    haptics?.perform(effect)
   }
 
   return {
@@ -136,6 +157,9 @@ export function createBrutalHapticsController(options: {
     },
     setHostEnabled(enabled: boolean): void {
       haptics?.setEnabled(enabled)
+    },
+    dispose(): void {
+      disposed = true
     },
   }
 }

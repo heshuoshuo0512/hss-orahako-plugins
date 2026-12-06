@@ -27,7 +27,7 @@ export interface InkPaletteEdition {
   ]
 }
 
-export const INK_EDITIONS: readonly InkPaletteEdition[] = [
+export const INK_EDITIONS: readonly [InkPaletteEdition, ...InkPaletteEdition[]] = [
   {
     id: "poster-yellow",
     labelKey: "shell.editionPop",

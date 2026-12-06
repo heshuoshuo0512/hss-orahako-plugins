@@ -67,12 +67,16 @@ export const neobrutalistShellPlugin = definePlugin({
   optionalInject: ["appearance", "haptics", "native", "packageRuntime", "schedule"] as const,
   apply(ctx) {
     const inks = inkStore.create(ctx.storage)
-    ctx.effect(() => inks.dispose)
     const hapticsController = createBrutalHapticsController({
       getMode: () => inks.source.getSnapshot().haptics,
       haptics: ctx.haptics,
       native: ctx.native,
     })
+    ctx.effect(() => () => {
+      hapticsController.dispose()
+      inks.dispose()
+    })
+    const translateLocal = ctx.i18n.translator(neobrutalShellDictionary)
     const fontUrls: NeobrutalFontUrls = {
       archivoUrl: ctx.assets.url("assets/fonts/archivo-latin.woff2"),
       condensedUrl: ctx.assets.url("assets/fonts/barlow-condensed-bold.ttf"),
@@ -93,7 +97,6 @@ export const neobrutalistShellPlugin = definePlugin({
       ""
 
     const groupLabelFor = (group: string): string => {
-      const translateLocal = ctx.i18n.translator(neobrutalShellDictionary)
       switch (group) {
         case "main":
           return translateLocal("shell.groupMain")
@@ -126,7 +129,6 @@ export const neobrutalistShellPlugin = definePlugin({
         resolveStartupPage()
       )
 
-      const translateLocal = ctx.i18n.translator(neobrutalShellDictionary)
       const pageTitle = activePage
         ? resolveContributionText({
             dictionary: activePage.dictionary,
@@ -184,10 +186,18 @@ export const neobrutalistShellPlugin = definePlugin({
       })
 
       const activeTab = mobileTabs.find((tab) => tab.isActive)
-      const activeSidebarItem = [...navGroups.flatMap((g) => g.items), ...accountItems].find(
-        (item) => item.isActive
-      )
-      const sectionStamp = activeTab?.indexCode ?? activeSidebarItem?.indexCode ?? "00"
+      let activeSidebarStamp: string | undefined
+      if (!activeTab) {
+        for (const group of navGroups) {
+          const hit = group.items.find((item) => item.isActive)
+          if (hit) {
+            activeSidebarStamp = hit.indexCode
+            break
+          }
+        }
+        activeSidebarStamp ??= accountItems.find((item) => item.isActive)?.indexCode
+      }
+      const sectionStamp = activeTab?.indexCode ?? activeSidebarStamp ?? "00"
 
       return {
         activePage,

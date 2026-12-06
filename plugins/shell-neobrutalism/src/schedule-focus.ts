@@ -1,19 +1,31 @@
 import type { ObservableSource, ScheduleEffectiveSnapshot, ScheduleEntry } from "@orahako/sdk"
 
+let cachedTimeZoneKey: string | undefined
+let cachedClockFormatter: Intl.DateTimeFormat | undefined
+
+function getClockFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
+  const key = timeZone ?? "__default__"
+  if (!cachedClockFormatter || cachedTimeZoneKey !== key) {
+    cachedClockFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+    cachedTimeZoneKey = key
+  }
+  return cachedClockFormatter
+}
+
 export function resolveNextCourse(
   { allEntries, calendar }: ScheduleEffectiveSnapshot,
   now: Date
 ): ScheduleEntry | undefined {
   if (!allEntries.length) return undefined
-  const clock = new Intl.DateTimeFormat("en-US", {
-    timeZone: calendar?.timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now)
+  const clock = getClockFormatter(calendar?.timeZone).formatToParts(now)
   const parts = Object.fromEntries(clock.map(({ type, value }) => [type, value]))
   const today = `${parts.year}-${parts.month}-${parts.day}`
   const weekday = new Date(today).getUTCDay() || 7
