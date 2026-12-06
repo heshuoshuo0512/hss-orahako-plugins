@@ -20,7 +20,7 @@ import neobrutalistShellPlugin, {
 } from "./index"
 
 import { resolveNextCourse } from "./schedule-focus"
-import { INK_EDITIONS, inkStore } from "./store"
+import { INK_EDITIONS, inkStore, LAYOUT_MODES, VIBE_MODES } from "./store"
 
 type ApplyContext = Parameters<typeof neobrutalistShellPlugin.apply>[0]
 
@@ -32,7 +32,7 @@ describe("hss.shell.neobrutalism", () => {
   it("declares a valid API v1 independent shell manifest", () => {
     expect(manifest.id).toBe(NEOBRUTAL_SHELL_PLUGIN_ID)
     expect(manifest.name).toBe("新粗野主义界面")
-    expect(manifest.version).toBe("1.1.0")
+    expect(manifest.version).toBe("1.2.0")
     expect(manifest.apiVersion).toBe(PLUGIN_API_VERSION)
     expect(manifest.kind).toBe("shell")
     expect(manifest.providerIndependent).toBe(true)
@@ -217,22 +217,42 @@ describe("hss.shell.neobrutalism", () => {
     ])
   })
 
-  it("keeps an explicit ink choice after a fresh plugin instance hydrates", async () => {
-    let saved: string | null = null
+  it("persists edition, spatial layout, and brutalist vibe and migrates v1 string state", async () => {
+    let saved: string | null = JSON.stringify({ version: 1, state: "bauhaus-pop" })
     const local = {
       getItem: async () => saved,
       setItem: async (_key: string, value: string) => { saved = value },
       removeItem: async () => { saved = null },
     }
-    const first = inkStore.create({ local, secure: local })
-    expect(first.source.getSnapshot()).toBe("poster-yellow")
-    first.actions.selectEdition("bauhaus-pop")
-    first.dispose()
-    await expect.poll(() => saved).not.toBeNull()
-    const second = inkStore.create({ local, secure: local })
-    await expect.poll(second.hydrated.getSnapshot).toBe(true)
-    expect(second.source.getSnapshot()).toBe("bauhaus-pop")
-    second.dispose()
+    const migrated = inkStore.create({ local, secure: local })
+    await expect.poll(migrated.hydrated.getSnapshot).toBe(true)
+    expect(migrated.source.getSnapshot()).toEqual({
+      edition: "bauhaus-pop",
+      layout: "classic",
+      vibe: "raw",
+    })
+    migrated.actions.selectLayout("ribbon")
+    migrated.actions.selectVibe("zine")
+    migrated.actions.selectEdition("acid-cyber")
+    await expect.poll(() => JSON.parse(saved ?? "{}").version).toBe(2)
+    migrated.dispose()
+
+    const reloaded = inkStore.create({ local, secure: local })
+    await expect.poll(reloaded.hydrated.getSnapshot).toBe(true)
+    expect(reloaded.source.getSnapshot()).toEqual({
+      edition: "acid-cyber",
+      layout: "ribbon",
+      vibe: "zine",
+    })
+    reloaded.dispose()
+
+    const css = buildNeobrutalistShellCss()
+    for (const { id } of LAYOUT_MODES) {
+      if (id !== "classic") expect(css).toContain(`data-nb-layout="${id}"`)
+    }
+    for (const { id } of VIBE_MODES) {
+      if (id !== "raw") expect(css).toContain(`data-nb-vibe="${id}"`)
+    }
   })
 
   it.each(INK_EDITIONS)(

@@ -124,12 +124,86 @@ export const INK_EDITIONS: readonly InkPaletteEdition[] = [
 
 export type InkEdition = InkPaletteEdition["id"]
 
+export const LAYOUT_MODES = [
+  { id: "classic", code: "L1", labelKey: "shell.layoutClassic" },
+  { id: "ribbon", code: "L2", labelKey: "shell.layoutRibbon" },
+  { id: "deck", code: "L3", labelKey: "shell.layoutDeck" },
+] as const
+
+export type ShellLayoutMode = (typeof LAYOUT_MODES)[number]["id"]
+
+export const VIBE_MODES = [
+  { id: "raw", code: "V1", labelKey: "shell.vibeRaw" },
+  { id: "zine", code: "V2", labelKey: "shell.vibeZine" },
+  { id: "pop", code: "V3", labelKey: "shell.vibePop" },
+  { id: "ledger", code: "V4", labelKey: "shell.vibeLedger" },
+] as const
+
+export type BrutalVibeMode = (typeof VIBE_MODES)[number]["id"]
+
+export interface ShellStyleState {
+  readonly edition: InkEdition
+  readonly layout: ShellLayoutMode
+  readonly vibe: BrutalVibeMode
+}
+
+export const DEFAULT_SHELL_STYLE: ShellStyleState = {
+  edition: "poster-yellow",
+  layout: "classic",
+  vibe: "raw",
+}
+
+const VALID_EDITIONS = new Set<string>(INK_EDITIONS.map((item) => item.id))
+const VALID_LAYOUTS = new Set<string>(LAYOUT_MODES.map((item) => item.id))
+const VALID_VIBES = new Set<string>(VIBE_MODES.map((item) => item.id))
+
+export function normalizeShellStyleState(raw: unknown): ShellStyleState {
+  if (typeof raw === "string") {
+    return {
+      ...DEFAULT_SHELL_STYLE,
+      edition: VALID_EDITIONS.has(raw) ? (raw as InkEdition) : DEFAULT_SHELL_STYLE.edition,
+    }
+  }
+  if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
+    const rec = raw as Record<string, unknown>
+    return {
+      edition:
+        typeof rec.edition === "string" && VALID_EDITIONS.has(rec.edition)
+          ? (rec.edition as InkEdition)
+          : DEFAULT_SHELL_STYLE.edition,
+      layout:
+        typeof rec.layout === "string" && VALID_LAYOUTS.has(rec.layout)
+          ? (rec.layout as ShellLayoutMode)
+          : DEFAULT_SHELL_STYLE.layout,
+      vibe:
+        typeof rec.vibe === "string" && VALID_VIBES.has(rec.vibe)
+          ? (rec.vibe as BrutalVibeMode)
+          : DEFAULT_SHELL_STYLE.vibe,
+    }
+  }
+  return DEFAULT_SHELL_STYLE
+}
+
 export const inkStore = defineStore({
-  init: (): InkEdition => "poster-yellow",
-  persist: { key: "edition", mode: "local", version: 1 },
+  init: (): ShellStyleState => DEFAULT_SHELL_STYLE,
+  persist: {
+    key: "edition",
+    mode: "local",
+    version: 2,
+    migrate: (persisted) => normalizeShellStyleState(persisted),
+  },
   actions: {
     selectEdition(ctx, edition: InkEdition) {
-      ctx.set(edition)
+      if (!VALID_EDITIONS.has(edition)) return
+      ctx.set((prev) => (prev.edition === edition ? prev : { ...prev, edition }))
+    },
+    selectLayout(ctx, layout: ShellLayoutMode) {
+      if (!VALID_LAYOUTS.has(layout)) return
+      ctx.set((prev) => (prev.layout === layout ? prev : { ...prev, layout }))
+    },
+    selectVibe(ctx, vibe: BrutalVibeMode) {
+      if (!VALID_VIBES.has(vibe)) return
+      ctx.set((prev) => (prev.vibe === vibe ? prev : { ...prev, vibe }))
     },
   },
 })

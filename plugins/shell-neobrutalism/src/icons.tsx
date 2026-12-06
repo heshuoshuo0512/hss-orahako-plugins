@@ -87,3 +87,14 @@ export function BrutalClose(props: IconProps) {
     </svg>
   )
 }
+
+export function BrutalSliders(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="M4 6H20M4 12H20M4 18H20" />
+      <rect x="7" y="4" width="4" height="4" fill="currentColor" />
+      <rect x="13" y="10" width="4" height="4" fill="currentColor" />
+      <rect x="8" y="16" width="4" height="4" fill="currentColor" />
+    </svg>
+  )
+}

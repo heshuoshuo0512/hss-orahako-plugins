@@ -159,9 +159,9 @@ html[data-orahako-shell="neobrutalism"].dark {
  * 2. Strict Brutalist Geometry, Backdrop & Typography
  * ================================================================== */
 
-html[data-orahako-shell="neobrutalism"] *,
-html[data-orahako-shell="neobrutalism"] *::before,
-html[data-orahako-shell="neobrutalism"] *::after {
+html[data-orahako-shell="neobrutalism"]:not([data-nb-vibe="pop"]) *,
+html[data-orahako-shell="neobrutalism"]:not([data-nb-vibe="pop"]) *::before,
+html[data-orahako-shell="neobrutalism"]:not([data-nb-vibe="pop"]) *::after {
   border-radius: 0 !important;
 }
 
@@ -709,6 +709,117 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   box-shadow: 2px 2px 0 0 var(--nb-shadow);
 }
 
+.nb-ribbon-brand-badge {
+  border: 2.5px solid #0a0a0a;
+  background-color: var(--nb-c1);
+  color: var(--nb-on-c1);
+  padding: 0.22rem 0.65rem;
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  box-shadow: 3px 3px 0 0 var(--nb-shadow);
+}
+
+.nb-mobile-ribbon {
+  display: grid;
+  border-top: 2.5px solid var(--nb-ink);
+  background-color: var(--nb-paper);
+}
+
+@media (min-width: 768px) {
+  .nb-mobile-ribbon {
+    display: none;
+  }
+}
+
+.nb-mobile-ribbon-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.35rem;
+  padding: 0.25rem 0.3rem;
+  border-right: 2px solid var(--nb-ink);
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.nb-mobile-ribbon-tab:last-child {
+  border-right: 0;
+}
+
+.nb-ribbon-tab-code {
+  font-family: var(--font-condensed);
+  font-size: 0.66rem;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.nb-mobile-ribbon-tab[aria-current="page"] {
+  background-color: var(--nb-c1);
+  color: var(--nb-on-c1);
+}
+
+.nb-mobile-ribbon-tab[aria-current="page"] .nb-ribbon-tab-code {
+  opacity: 1;
+}
+
+.nb-desktop-ribbon {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .nb-desktop-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.55rem 1.75rem;
+    border-bottom: 3.5px solid var(--nb-ink);
+    background-color: var(--nb-paper);
+  }
+}
+
+.nb-desktop-ribbon-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  height: 2.15rem;
+  padding: 0 0.65rem;
+  border: 2px solid var(--nb-ink);
+  background-color: var(--nb-slab);
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 2px 2px 0 0 var(--nb-shadow);
+  transition: transform 0.08s ease, background-color 0.08s ease;
+}
+
+.nb-desktop-ribbon-item:hover {
+  background-color: var(--nb-c2);
+  color: var(--nb-on-c2);
+  transform: translate(-1px, -1px);
+}
+
+.nb-desktop-ribbon-item[data-active="true"] {
+  background-color: var(--nb-c1);
+  color: var(--nb-on-c1);
+  box-shadow: 3px 3px 0 0 var(--nb-shadow);
+}
+
+.nb-ribbon-item-code {
+  font-family: var(--font-condensed);
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
 /* ---- Main Outlet Spacing ---- */
 .nb-main {
   display: flex;
@@ -717,6 +828,10 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   flex-direction: column;
   padding-top: var(--nb-mobile-header-height, calc(5.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))));
   padding-bottom: var(--mobile-bottom-nav-height, calc(4.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))));
+}
+
+.nb-main[data-nb-dock-hidden="true"] {
+  padding-bottom: calc(0.85rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
 }
 
 .nb-main[data-nb-hide-chrome="true"] {
@@ -927,6 +1042,19 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   color: #ffffff;
 }
 
+@media (min-width: 768px) {
+  .nb-matrix-drawer {
+    max-width: 680px;
+    margin-inline: auto;
+  }
+}
+
+.nb-studio-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
 .nb-ink-picker {
   min-width: 0;
   margin: 0;
@@ -935,18 +1063,73 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 }
 
 .nb-ink-picker legend {
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.28rem;
   font-family: var(--font-condensed);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted-foreground);
 }
 
+.nb-layout-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+
+.nb-sidebar .nb-layout-options .nb-style-chip {
+  justify-content: center;
+  padding-inline: 0.2rem;
+  font-size: 0.72rem;
+}
+
+.nb-sidebar .nb-layout-options .nb-chip-code {
+  display: none;
+}
+
 .nb-ink-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
+  gap: 0.32rem;
+}
+
+.nb-style-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 2.15rem;
+  padding: 0.2rem 0.32rem;
+  border: 2px solid var(--nb-ink);
+  background: var(--nb-slab);
+  color: var(--foreground);
+  font-family: var(--font-condensed);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 0 var(--nb-shadow);
+  cursor: pointer;
+}
+
+.nb-chip-code {
+  padding: 1px 3px;
+  border: 1.5px solid #0a0a0a;
+  background-color: var(--nb-c3);
+  color: var(--nb-on-c3);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nb-style-chip[aria-pressed="true"] {
+  background-color: var(--nb-c2);
+  color: var(--nb-on-c2);
+  box-shadow: 3px 3px 0 0 var(--nb-shadow);
+}
+
+.nb-style-chip[aria-pressed="true"] .nb-chip-code {
+  background-color: #0a0a0a;
+  color: #ffffff;
 }
 
 .nb-ink-key {
@@ -1678,6 +1861,260 @@ html[data-orahako-shell="neobrutalism"] .leaflet-container * {
 html[data-orahako-shell="neobrutalism"] .fixed.inset-0.touch-none {
   border: 0 !important;
   box-shadow: none !important;
+}
+
+/* ================================================================== *
+ * 6. Spatial Shell Layout Modes (ribbon / deck)
+ * ================================================================== */
+
+/* L2: Top Editorial Ribbon (full-width workspace on desktop, top tabs on mobile) */
+@media (min-width: 768px) {
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="ribbon"] .nb-sidebar {
+    display: none !important;
+  }
+
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="ribbon"] .nb-outlet,
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="ribbon"] .nb-banners {
+    max-width: 1380px;
+    width: 100%;
+    margin-inline: auto;
+  }
+}
+
+/* L3: Floating Arcade Deck (detached floating bars on mobile, right-hand rail on desktop) */
+@media (max-width: 767px) {
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-header-host {
+    padding: calc(0.45rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 0.55rem 0.2rem;
+  }
+
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-mobile-header {
+    padding-top: 0;
+    border: 3px solid var(--nb-ink);
+    box-shadow: 5px 5px 0 0 var(--nb-shadow);
+  }
+
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-dock {
+    inset: auto 0.6rem calc(0.55rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) 0.6rem;
+    border: 3.5px solid var(--nb-ink);
+    padding-bottom: 0;
+    box-shadow: 6px 6px 0 0 var(--nb-shadow);
+  }
+
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-main:not([data-nb-dock-hidden="true"]) {
+    padding-bottom: calc(var(--mobile-bottom-nav-height, 4.25rem) + 1.15rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (min-width: 768px) {
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-shell-root {
+    flex-direction: row-reverse;
+  }
+
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-sidebar {
+    border-right: 0;
+    border-left: 4px solid var(--nb-ink);
+  }
+
+  html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-desktop-header {
+    margin: 0.85rem 1.5rem 0;
+    border: 3.5px solid var(--nb-ink);
+    box-shadow: 6px 6px 0 0 var(--nb-shadow);
+  }
+}
+
+/* ================================================================== *
+ * 7. Brutalist Aesthetic Vibe Grammars (zine / pop / ledger)
+ * ================================================================== */
+
+/* V2: Street Zine Cutout — Halftone dot screen, tilted tape stamps, dashed ticket cuts */
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] body::before {
+  background-image: radial-gradient(var(--nb-ink) 1.35px, transparent 1.35px);
+  background-size: 16px 16px;
+  opacity: 0.13;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] [data-slot="card"] {
+  border-width: 3.5px;
+  box-shadow: 8px 8px 0 0 var(--nb-shadow);
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] :is(h2, h3)[class~="uppercase"][class~="text-muted-foreground"] {
+  transform: rotate(-1.6deg);
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] section:nth-of-type(even) > :is(h2, h3)[class~="uppercase"][class~="text-muted-foreground"],
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] [data-overview-widget]:nth-child(even) :is(h2, h3)[class~="uppercase"][class~="text-muted-foreground"] {
+  transform: rotate(1.5deg);
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] :is(.nb-stamp-box, .nb-desktop-route-tag) {
+  transform: rotate(-2deg);
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] :is([data-gpa-summary] [data-slot="badge"], [data-exam-countdown], [data-overview-course-progress] [data-slot="badge"]) {
+  transform: rotate(1.8deg);
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] [data-slot="card-content"] > *:not(:first-child)::before {
+  background: repeating-linear-gradient(to right, var(--nb-ink) 0 7px, transparent 7px 12px) !important;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] [data-slot="card"] div[class*="border-t"][class*="border-border"],
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="zine"] [data-slot="card"] [class*="divide-y"] > :not(:first-child) {
+  border-top-style: dashed !important;
+}
+
+/* V3: Gumroad / Figma Neo-Pop — Rounded geometry, clean dotless stock, snappy 4px shadows */
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] {
+  --radius: 0.85rem;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] body::before {
+  opacity: 0;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] :is(
+  [data-slot="card"],
+  [data-overview-profile-card],
+  [data-overview-course-progress],
+  [data-gpa-summary],
+  [data-profile-header="authenticated"],
+  [data-profile-header="guest"],
+  [data-page="me"] > a:first-child,
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"]
+) {
+  border-radius: 14px !important;
+  border-width: 2.5px !important;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow) !important;
+  overflow: hidden;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"][data-nb-layout="deck"] :is(.nb-mobile-header, .nb-desktop-header, .nb-dock) {
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] [data-slot="drawer-content"] {
+  border-radius: 18px 18px 0 0 !important;
+  overflow: hidden;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] :is(
+  [data-slot="button"],
+  .nb-nav-item,
+  .nb-desktop-ribbon-item,
+  .nb-matrix-card,
+  .nb-ink-key,
+  .nb-style-chip,
+  .nb-ctrl-btn,
+  .nb-back-key,
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"],
+  [data-slot="input-group"],
+  [data-slot="tabs-list"],
+  [data-slot="toggle-group"],
+  .nb-polarity-bar,
+  [data-schedule-grid],
+  [data-schedule-grid] > button
+) {
+  border-radius: 9px !important;
+  overflow: hidden;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] :is(
+  [data-slot="badge"],
+  :is(h2, h3)[class~="uppercase"][class~="text-muted-foreground"],
+  .nb-stamp-box,
+  .nb-desktop-route-tag,
+  .nb-ribbon-brand-badge,
+  .nb-nav-group-code,
+  .nb-matrix-badge,
+  .nb-dock-key-index,
+  .nb-chip-code,
+  .nb-ink-swatch-bar,
+  [data-slot="grouped-list-icon"],
+  [data-overview-inline="pill"],
+  [data-slot="avatar"],
+  [data-slot="avatar-fallback"],
+  [data-slot="tabs-trigger"],
+  [data-slot="toggle-group-item"],
+  [data-slot="switch"],
+  [data-slot="switch-thumb"],
+  [data-slot="progress"]
+) {
+  border-radius: 6px !important;
+}
+
+/* V4: Compact Architectural Ledger — Fine 20px blueprint grid, zero offset shadows, dense spacing */
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] body::before {
+  background-size: 20px 20px;
+  opacity: 0.05;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] :is(
+  [data-slot="card"],
+  [data-slot="button"],
+  [data-slot="badge"],
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"],
+  [data-slot="input-group"],
+  [data-slot="tabs-list"],
+  [data-slot="toggle-group"],
+  [data-slot="switch"],
+  [data-slot="progress"],
+  :is(h2, h3)[class~="uppercase"][class~="text-muted-foreground"],
+  .nb-nav-item,
+  .nb-nav-group-code,
+  .nb-desktop-ribbon-item,
+  .nb-matrix-card,
+  .nb-ink-key,
+  .nb-style-chip,
+  .nb-ctrl-btn,
+  .nb-stamp-box,
+  .nb-back-key,
+  .nb-desktop-route-tag,
+  .nb-ribbon-brand-badge,
+  .nb-polarity-bar,
+  [data-slot="grouped-list-icon"],
+  [data-overview-profile-card],
+  [data-overview-inline="pill"],
+  [data-overview-week-summary="card"],
+  [data-overview-widget*="evaluation"] [data-slot="card"],
+  [data-overview-course-progress],
+  [data-gpa-summary],
+  [data-page="me"] > a:first-child,
+  [data-profile-header="authenticated"],
+  [data-profile-header="guest"],
+  [data-schedule-grid] > button:not([data-nb-next-course]):not([class~="ring-primary"])
+) {
+  box-shadow: none !important;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] :is(
+  [data-overview-profile-card],
+  [data-gpa-summary],
+  [data-page="me"] > a:first-child,
+  [data-profile-header="authenticated"]
+) {
+  outline: 2px solid #0a0a0a;
+  outline-offset: -6px;
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] .nb-outlet {
+  padding: 0.55rem 0.6rem 0.9rem;
+}
+
+@media (min-width: 768px) {
+  html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] .nb-outlet {
+    padding: 1rem 1.25rem 1.5rem;
+  }
+}
+
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] :is([data-overview-root], [data-page]) {
+  gap: 0.65rem !important;
 }
 `
 }

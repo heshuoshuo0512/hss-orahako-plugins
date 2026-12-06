@@ -1,7 +1,7 @@
 {
   "id": "hss.shell.neobrutalism",
   "name": "新粗野主义界面",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": 1,
   "kind": "shell",
   "categories": ["appearance"],
@@ -9,7 +9,7 @@
   "entry": "dist/index.js",
   "minAppVersion": "0.15.0",
   "inject": ["ui", "slots", "router", "navigation", "i18n", "storage", "assets"],
-  "description": "豪放鲜明的多色高饱和新粗野主义独立壳层（Shell）：双层报刊刊头、机械按键底栏、全模块指令矩阵、内置几何重黑字体与四套多色波普撞色印版全页面重塑。",
+  "description": "可自由编排的多色高饱和新粗野主义独立壳层（Shell）：内置三套空间排布骨架（海报底键/画报顶栏/悬浮街机）、四套粗野流派（硬核直角/街头拼贴/波普圆角/紧凑档案）与四套多色波普撞色印版。",
   "author": "heshuoshuo0512",
   "homepage": "https://github.com/heshuoshuo0512/hss-orahako-plugins/tree/main/plugins/shell-neobrutalism"
 }

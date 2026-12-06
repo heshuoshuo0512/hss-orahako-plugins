@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
 } from "react"
 import type {
   AppearanceColorMode,
@@ -28,7 +29,6 @@ import {
   DrawerHeader,
   DrawerTitle,
   HapticsProvider,
-  handleSpaClick,
   Toaster,
   TooltipProvider,
   type RegisterBackLayer,
@@ -41,12 +41,22 @@ import {
   BrutalMoon,
   BrutalRefresh,
   BrutalSettings,
+  BrutalSliders,
   BrutalSun,
 } from "./icons"
 import type { ResolvedBrutalChrome } from "./nav"
 import { trackNextCourse } from "./schedule-focus"
 import "./slots-declare"
-import { INK_EDITIONS, type InkEdition } from "./store"
+import {
+  INK_EDITIONS,
+  LAYOUT_MODES,
+  normalizeShellStyleState,
+  VIBE_MODES,
+  type BrutalVibeMode,
+  type InkEdition,
+  type ShellLayoutMode,
+  type ShellStyleState,
+} from "./store"
 import { buildNeobrutalistShellCss, type NeobrutalFontUrls } from "./styles"
 
 export const neobrutalShellChildren = {
@@ -65,9 +75,11 @@ export interface NeobrutalShellInject {
     readonly ui: ObservableSource<PluginUIServiceSnapshot>
     readonly navRevision: ObservableSource<number>
     readonly appearance: ObservableSource<AppearanceSnapshot>
-    readonly inkEdition: ObservableSource<InkEdition>
+    readonly shellStyle: ObservableSource<ShellStyleState>
   }
   readonly selectEdition: (edition: InkEdition) => void
+  readonly selectLayout: (layout: ShellLayoutMode) => void
+  readonly selectVibe: (vibe: BrutalVibeMode) => void
   readonly schedule?: ScheduleService | undefined
   readonly fontUrls: NeobrutalFontUrls
   readonly resolveChrome: (
@@ -91,6 +103,21 @@ export type NeobrutalShellProps = DerivedComponentProps<
   NeobrutalShellInject
 >
 
+function handleSpaClick(event: MouseEvent<HTMLAnchorElement>, onNavigate: () => void): void {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.shiftKey
+  ) {
+    return
+  }
+  event.preventDefault()
+  onNavigate()
+}
+
 export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => {
   const { children, locale, t, selectShell, renderSlot, renderSlotChain } = props
   const location = props.useLocation()
@@ -98,8 +125,8 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   // Subscribe to navigation revisions so dynamic provider/plugin routes re-render immediately.
   props.useNavRevision()
   const appearance = props.useAppearance()
-  const savedEdition = props.useInkEdition()
-  const inkEdition = INK_EDITIONS.find(({ id }) => id === savedEdition)?.id ?? INK_EDITIONS[0].id
+  const styleState = normalizeShellStyleState(props.useShellStyle())
+  const { edition: inkEdition, layout: layoutMode, vibe: vibeMode } = styleState
 
   const [matrixOpen, setMatrixOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -113,6 +140,9 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const shellCss = useMemo(() => buildNeobrutalistShellCss(props.fontUrls), [props.fontUrls])
   const isDark = appearance.isDark
   const pagePullRefresh = chrome.activePage?.pullRefresh
+  const isRibbonLayout = layoutMode === "ribbon"
+  const showBottomDock =
+    !chrome.hideChrome && !chrome.fullscreen && !isRibbonLayout && chrome.mobileTabs.length > 0
 
   // Scope all Neo-Brutalist styles to html[data-orahako-shell="neobrutalism"].
   useLayoutEffect(() => {
@@ -129,13 +159,19 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     }
   }, [])
 
+  // Sync palette, spatial layout, and brutalist vibe attributes onto <html>, cleaning up on unmount.
   useLayoutEffect(() => {
+    if (typeof document === "undefined" || !document.documentElement) return
     const root = document.documentElement
     root.dataset.nbInk = inkEdition
+    root.dataset.nbLayout = layoutMode
+    root.dataset.nbVibe = vibeMode
     return () => {
       delete root.dataset.nbInk
+      delete root.dataset.nbLayout
+      delete root.dataset.nbVibe
     }
-  }, [inkEdition])
+  }, [inkEdition, layoutMode, vibeMode])
 
   const schedulePage = chrome.activePage?.route === "schedule"
   const schedule = props.schedule
@@ -165,13 +201,27 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     return () => {
       root.style.removeProperty("--nb-mobile-header-height")
     }
-  }, [chrome.hideChrome, chrome.compactHeader, chrome.routeKey])
+  }, [
+    chrome.hideChrome,
+    chrome.compactHeader,
+    chrome.routeKey,
+    chrome.mobileTabs.length,
+    layoutMode,
+    vibeMode,
+  ])
 
   // Measure mobile mechanical keycap dock into --mobile-bottom-nav-height (required host contract).
   useLayoutEffect(() => {
-    const nav = bottomNavRef.current
-    if (!nav || typeof document === "undefined" || !document.documentElement?.style) return
+    if (typeof document === "undefined" || !document.documentElement?.style) return
     const root = document.documentElement
+    if (!showBottomDock) {
+      root.style.setProperty("--mobile-bottom-nav-height", "0px")
+      return () => {
+        root.style.removeProperty("--mobile-bottom-nav-height")
+      }
+    }
+    const nav = bottomNavRef.current
+    if (!nav) return
     const syncDockHeight = () => {
       const h = nav.getBoundingClientRect?.().height ?? 0
       if (h > 0) root.style.setProperty("--mobile-bottom-nav-height", `${h}px`)
@@ -188,24 +238,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     return () => {
       root.style.removeProperty("--mobile-bottom-nav-height")
     }
-  }, [chrome.mobileTabs.length, chrome.fullscreen, chrome.hideChrome])
-
-  // Reset scroll & refresh state on route transition.
-  useEffect(() => {
-    if (typeof window !== "undefined") window.scrollTo?.(0, 0)
-    if (mainRef.current) mainRef.current.scrollTop = 0
-    refreshTokenRef.current += 1
-    refreshingRef.current = false
-    setRefreshing(false)
-    setMatrixOpen(false)
-  }, [chrome.routeKey])
-
-  useEffect(() => {
-    return () => {
-      refreshTokenRef.current += 1
-      refreshingRef.current = false
-    }
-  }, [])
+  }, [showBottomDock, layoutMode, vibeMode, chrome.mobileTabs.length, chrome.fullscreen, chrome.hideChrome])
 
   const handlePageRefresh = useCallback(() => {
     if (!pagePullRefresh || refreshingRef.current) return
@@ -252,29 +285,83 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     ]
   }, [chrome.accountItems, chrome.navGroups, t])
 
-  const inkPicker = (
-    <fieldset className="nb-ink-picker">
-      <legend>{t("shell.editionSection")}</legend>
-      <div className="nb-ink-options">
-        {INK_EDITIONS.map(({ id, labelKey, colors }) => (
-          <button
-            key={id}
-            type="button"
-            className="nb-ink-key"
-            data-nb-ink-select={id}
-            aria-pressed={inkEdition === id}
-            onClick={() => props.selectEdition(id)}
-          >
-            <span className="nb-ink-swatch-bar" aria-hidden="true">
-              {colors.slice(0, 4).map((stop, idx) => (
-                <span key={idx} style={{ backgroundColor: stop.bg }} />
-              ))}
-            </span>
-            <span>{t(labelKey)}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
+  const allRibbonItems = useMemo(
+    () => allMatrixGroups.flatMap((group) => group.items),
+    [allMatrixGroups]
+  )
+
+  const styleStudioNode = (
+    <div className="nb-studio-stack">
+      <fieldset className="nb-ink-picker">
+        <legend>{t("shell.layoutSection")}</legend>
+        <div className="nb-layout-options">
+          {LAYOUT_MODES.map(({ id, code, labelKey }) => (
+            <button
+              key={id}
+              type="button"
+              className="nb-style-chip"
+              data-nb-layout-select={id}
+              aria-pressed={layoutMode === id}
+              onClick={() => {
+                props.performHaptic("segmentTick")
+                props.selectLayout(id)
+              }}
+            >
+              <span className="nb-chip-code">{code}</span>
+              <span>{t(labelKey)}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="nb-ink-picker">
+        <legend>{t("shell.vibeSection")}</legend>
+        <div className="nb-ink-options">
+          {VIBE_MODES.map(({ id, code, labelKey }) => (
+            <button
+              key={id}
+              type="button"
+              className="nb-style-chip"
+              data-nb-vibe-select={id}
+              aria-pressed={vibeMode === id}
+              onClick={() => {
+                props.performHaptic("segmentTick")
+                props.selectVibe(id)
+              }}
+            >
+              <span className="nb-chip-code">{code}</span>
+              <span>{t(labelKey)}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="nb-ink-picker">
+        <legend>{t("shell.editionSection")}</legend>
+        <div className="nb-ink-options">
+          {INK_EDITIONS.map(({ id, labelKey, colors }) => (
+            <button
+              key={id}
+              type="button"
+              className="nb-ink-key"
+              data-nb-ink-select={id}
+              aria-pressed={inkEdition === id}
+              onClick={() => {
+                props.performHaptic("segmentTick")
+                props.selectEdition(id)
+              }}
+            >
+              <span className="nb-ink-swatch-bar" aria-hidden="true">
+                {colors.slice(0, 4).map((stop, idx) => (
+                  <span key={idx} style={{ backgroundColor: stop.bg }} />
+                ))}
+              </span>
+              <span>{t(labelKey)}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </div>
   )
 
   const shellBody = (
@@ -318,15 +405,14 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
 
           <div className="nb-sidebar-footer">
             {sidebarFooterNode}
-            {inkPicker}
+            {styleStudioNode}
             <div className="nb-sidebar-controls">
               <button
                 type="button"
-                className="nb-ctrl-btn"
                 data-nb-polarity-desktop=""
+                className="nb-ctrl-btn"
                 onClick={flipPolarity}
                 title={t("shell.togglePolarity")}
-                aria-label={t("shell.togglePolarity")}
               >
                 {isDark ? <BrutalSun className="size-3.5" /> : <BrutalMoon className="size-3.5" />}
                 <span>{isDark ? "LIGHT" : "DARK"}</span>
@@ -336,18 +422,16 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                 className="nb-ctrl-btn"
                 onClick={(event) => handleSpaClick(event, props.navigateToSettings)}
                 title={t("shell.settings")}
-                aria-label={t("shell.settings")}
               >
                 <BrutalSettings className="size-3.5" />
                 <span>SET</span>
               </a>
               <button
                 type="button"
-                className="nb-ctrl-btn"
                 data-nb-restore-shell=""
+                className="nb-ctrl-btn"
                 onClick={() => selectShell(undefined)}
                 title={t("shell.restoreDefault")}
-                aria-label={t("shell.restoreDefault")}
               >
                 <BrutalExit className="size-3.5" />
                 <span>DEF</span>
@@ -440,11 +524,43 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   )}
                 </div>
               </div>
+
+              {/* Mobile Integrated Top Tab Strip when layout === "ribbon" */}
+              {isRibbonLayout && !chrome.fullscreen && chrome.mobileTabs.length > 0 && (
+                <nav
+                  className="nb-mobile-ribbon"
+                  data-nb-mobile-ribbon=""
+                  style={{
+                    gridTemplateColumns: `repeat(${chrome.mobileTabs.length}, minmax(0, 1fr))`,
+                  }}
+                  aria-label={t("shell.primaryNav")}
+                >
+                  {chrome.mobileTabs.map((tab) => {
+                    const Icon = tab.icon
+                    return (
+                      <a
+                        key={`${tab.pluginId}:${tab.id}`}
+                        href={tab.href}
+                        aria-current={tab.isActive ? "page" : undefined}
+                        className="nb-mobile-ribbon-tab"
+                        onClick={(event) => handleSpaClick(event, tab.onNavigate)}
+                      >
+                        <span className="nb-ribbon-tab-code">{tab.indexCode}</span>
+                        <Icon className="size-3.5 shrink-0" />
+                        <span className="truncate">{tab.label}</span>
+                      </a>
+                    )
+                  })}
+                </nav>
+              )}
             </header>
 
             {/* Desktop Workspace Masthead */}
             <header className="nb-desktop-header" data-nb-desktop-header="">
               <div className="nb-desktop-title-group">
+                {isRibbonLayout && (
+                  <span className="nb-ribbon-brand-badge">{t("shell.brandTitle")}</span>
+                )}
                 {chrome.showBack && (
                   <button
                     type="button"
@@ -479,6 +595,20 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                 )}
                 <button
                   type="button"
+                  data-nb-desktop-style=""
+                  className="nb-ctrl-btn"
+                  onClick={() => {
+                    props.performHaptic("segmentTick")
+                    setMatrixOpen(true)
+                  }}
+                  aria-label={t("shell.openMatrix")}
+                  title={t("shell.openMatrix")}
+                >
+                  <BrutalSliders className="size-4" />
+                  <span>{t("shell.openStudio")}</span>
+                </button>
+                <button
+                  type="button"
                   data-nb-desktop-polarity=""
                   className="nb-ctrl-btn"
                   onClick={flipPolarity}
@@ -490,6 +620,34 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                 </button>
               </div>
             </header>
+
+            {/* Desktop Full-Width Horizontal Module Strip when layout === "ribbon" */}
+            {isRibbonLayout && (
+              <nav
+                className="nb-desktop-ribbon"
+                data-nb-desktop-ribbon=""
+                aria-label={t("shell.primaryNav")}
+              >
+                {allRibbonItems.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <a
+                      key={item.id}
+                      href={item.href}
+                      data-active={item.isActive ? "true" : "false"}
+                      aria-current={item.isActive ? "page" : undefined}
+                      className="nb-desktop-ribbon-item"
+                      onClick={(event) => handleSpaClick(event, item.onNavigate)}
+                    >
+                      <span className="nb-ribbon-item-code">{item.indexCode}</span>
+                      <Icon className="size-3.5 shrink-0" />
+                      <span>{item.title}</span>
+                    </a>
+                  )
+                })}
+              </nav>
+            )}
+
             {headerBelowNode}
           </div>
         )}
@@ -499,6 +657,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
           data-shell-main=""
           data-nb-hide-chrome={chrome.hideChrome ? "true" : "false"}
           data-nb-fullscreen={chrome.fullscreen ? "true" : "false"}
+          data-nb-dock-hidden={showBottomDock ? "false" : "true"}
           className="nb-main"
         >
           <div className="nb-banners" data-shell-banners="">
@@ -516,7 +675,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
         </main>
 
         {/* Mobile Mechanical Keycap Bottom Dock */}
-        {!chrome.hideChrome && !chrome.fullscreen && chrome.mobileTabs.length > 0 && (
+        {showBottomDock && (
           <nav
             ref={bottomNavRef}
             data-shell-bottom-nav=""
@@ -551,15 +710,16 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
         )}
       </div>
 
-      {/* All-Modules Brutalist Command Matrix Drawer */}
+      {/* Style Studio & All-Modules Brutalist Command Matrix Drawer */}
       <Drawer open={matrixOpen} onOpenChange={setMatrixOpen}>
-        <DrawerContent data-nb-matrix="">
+        <DrawerContent data-nb-matrix="" className="nb-matrix-drawer">
           <DrawerHeader>
             <DrawerTitle>{t("shell.matrixTitle")}</DrawerTitle>
             <DrawerDescription>{t("shell.matrixDesc")}</DrawerDescription>
           </DrawerHeader>
           <div className="nb-matrix-body">
-            {inkPicker}
+            {styleStudioNode}
+
             <section className="nb-nav-group">
               <div className="nb-nav-group-header">
                 <span className="nb-nav-group-code">SYS</span>
