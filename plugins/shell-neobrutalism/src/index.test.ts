@@ -11,6 +11,7 @@ import neobrutalistShellPlugin, {
   buildMobileTabs,
   buildNavGroups,
   buildNeobrutalistShellCss,
+  createBrutalHapticsController,
   manifest,
   NEOBRUTAL_SHELL_ID,
   NEOBRUTAL_SHELL_PLUGIN_ID,
@@ -20,7 +21,7 @@ import neobrutalistShellPlugin, {
 } from "./index"
 
 import { resolveNextCourse } from "./schedule-focus"
-import { INK_EDITIONS, inkStore, LAYOUT_MODES, VIBE_MODES } from "./store"
+import { HAPTIC_MODES, INK_EDITIONS, inkStore, LAYOUT_MODES, VIBE_MODES } from "./store"
 
 type ApplyContext = Parameters<typeof neobrutalistShellPlugin.apply>[0]
 
@@ -32,7 +33,7 @@ describe("hss.shell.neobrutalism", () => {
   it("declares a valid API v1 independent shell manifest", () => {
     expect(manifest.id).toBe(NEOBRUTAL_SHELL_PLUGIN_ID)
     expect(manifest.name).toBe("新粗野主义界面")
-    expect(manifest.version).toBe("1.2.1")
+    expect(manifest.version).toBe("1.3.0")
     expect(manifest.apiVersion).toBe(PLUGIN_API_VERSION)
     expect(manifest.kind).toBe("shell")
     expect(manifest.providerIndependent).toBe(true)
@@ -45,6 +46,13 @@ describe("hss.shell.neobrutalism", () => {
       "i18n",
       "storage",
       "assets",
+    ])
+    expect(neobrutalistShellPlugin.optionalInject).toEqual([
+      "appearance",
+      "haptics",
+      "native",
+      "packageRuntime",
+      "schedule",
     ])
   })
 
@@ -217,7 +225,7 @@ describe("hss.shell.neobrutalism", () => {
     ])
   })
 
-  it("persists edition, spatial layout, and brutalist vibe and migrates v1 string state", async () => {
+  it("persists edition, layout, vibe, and haptics mode and migrates v1 string state", async () => {
     let saved: string | null = JSON.stringify({ version: 1, state: "bauhaus-pop" })
     const local = {
       getItem: async () => saved,
@@ -230,11 +238,13 @@ describe("hss.shell.neobrutalism", () => {
       edition: "bauhaus-pop",
       layout: "classic",
       vibe: "raw",
+      haptics: "all",
     })
     migrated.actions.selectLayout("ribbon")
     migrated.actions.selectVibe("zine")
     migrated.actions.selectEdition("acid-cyber")
-    await expect.poll(() => JSON.parse(saved ?? "{}").version).toBe(2)
+    migrated.actions.selectHaptics("chrome")
+    await expect.poll(() => JSON.parse(saved ?? "{}").version).toBe(3)
     migrated.dispose()
 
     const reloaded = inkStore.create({ local, secure: local })
@@ -243,15 +253,80 @@ describe("hss.shell.neobrutalism", () => {
       edition: "acid-cyber",
       layout: "ribbon",
       vibe: "zine",
+      haptics: "chrome",
     })
     reloaded.dispose()
 
+    expect(HAPTIC_MODES.map((m) => m.id)).toEqual(["all", "chrome", "off"])
     const css = buildNeobrutalistShellCss()
     for (const { id } of LAYOUT_MODES) {
       if (id !== "classic") expect(css).toContain(`data-nb-layout="${id}"`)
     }
     for (const { id } of VIBE_MODES) {
       if (id !== "raw") expect(css).toContain(`data-nb-vibe="${id}"`)
+    }
+  })
+
+  it("adapts host PluginHapticsService + native.haptics@1 across all/chrome/off modes", async () => {
+    let mode: "all" | "chrome" | "off" = "all"
+    let hostEnabled = true
+    const performed: string[] = []
+
+    const controller = createBrutalHapticsController({
+      getMode: () => mode,
+      haptics: {
+        enabled: { getSnapshot: () => hostEnabled, subscribe: () => () => {} },
+        isEnabled: () => hostEnabled,
+        setEnabled: (next: boolean) => {
+          hostEnabled = next
+        },
+        perform: (effect) => {
+          performed.push(effect)
+        },
+        getCapabilities: async () => ({ hasVibrator: true }),
+      },
+      native: {
+        isNative: true,
+        platform: "android",
+        capabilities: {
+          has: (id: string) => id === "native.haptics@1",
+          list: () => [{ id: "native.haptics", version: 1, methods: ["perform", "getCapabilities"] }],
+          invoke: vi.fn(),
+        },
+      } as never,
+    })
+
+    await expect.poll(controller.hardwareStatus.getSnapshot).toBe("native")
+
+    vi.useFakeTimers()
+    try {
+      controller.perform("segmentTick")
+      controller.performInnerTap()
+      expect(performed).toEqual(["segmentTick"])
+
+      // Advance past 45ms debounce window so inner-page mechanical tap fires in "all" mode
+      vi.advanceTimersByTime(50)
+      controller.performInnerTap()
+      expect(performed).toEqual(["segmentTick", "tap"])
+
+      // In "chrome" mode, shell haptics fire while inner-page tap delegation stays silent
+      mode = "chrome"
+      vi.advanceTimersByTime(50)
+      controller.performInnerTap()
+      controller.perform("confirm")
+      expect(performed).toEqual(["segmentTick", "tap", "confirm"])
+
+      // In "off" mode or when host haptics is disabled, all effects stay silent
+      mode = "off"
+      controller.perform("tap")
+      expect(performed).toEqual(["segmentTick", "tap", "confirm"])
+
+      mode = "all"
+      controller.setHostEnabled(false)
+      controller.perform("tap")
+      expect(performed).toEqual(["segmentTick", "tap", "confirm"])
+    } finally {
+      vi.useRealTimers()
     }
   })
 

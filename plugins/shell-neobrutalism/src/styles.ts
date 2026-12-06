@@ -1037,111 +1037,32 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   border-color: #0a0a0a;
 }
 
-/* ---- Command Matrix Drawer ---- */
+/* ---- Pure Neo-Brutalist Style & Haptics Studio Drawer ---- */
 .nb-matrix-drawer {
   max-height: calc(90dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) !important;
-}
-
-.nb-drawer-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
-  margin-top: 0.45rem;
-}
-
-.nb-drawer-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  height: 2.35rem;
-  border: 2.5px solid var(--nb-ink);
-  background-color: var(--nb-slab);
-  color: var(--foreground);
-  font-family: var(--font-heading);
-  font-size: 0.82rem;
-  font-weight: 900;
-  box-shadow: 3px 3px 0 0 var(--nb-shadow);
-  cursor: pointer;
-}
-
-.nb-drawer-tab[data-active="true"] {
-  background-color: var(--nb-c1);
-  color: var(--nb-on-c1);
 }
 
 .nb-matrix-body {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: calc(74dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+  max-height: calc(78dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-  padding: 0.75rem 1rem calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 0.65rem 1rem calc(1.1rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 .nb-matrix-body :where(button, a) {
   touch-action: pan-y manipulation;
 }
 
-.nb-matrix-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-.nb-matrix-card {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  border: 2.5px solid var(--nb-ink);
-  background-color: var(--nb-slab);
-  color: var(--foreground);
-  padding: 0.65rem 0.7rem;
-  font-weight: 900;
-  font-size: 0.88rem;
-  text-align: left;
-  box-shadow: 4px 4px 0 0 var(--nb-shadow);
-  cursor: pointer;
-}
-
-.nb-matrix-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  border: 2px solid #0a0a0a;
-  background-color: var(--nb-c1);
-  color: var(--nb-on-c1);
-  font-family: var(--font-condensed);
-  font-size: 0.82rem;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.nb-matrix-card:nth-child(5n + 2) .nb-matrix-badge { background-color: var(--nb-c2); color: var(--nb-on-c2); }
-.nb-matrix-card:nth-child(5n + 3) .nb-matrix-badge { background-color: var(--nb-c3); color: var(--nb-on-c3); }
-.nb-matrix-card:nth-child(5n + 4) .nb-matrix-badge { background-color: var(--nb-c4); color: var(--nb-on-c4); }
-.nb-matrix-card:nth-child(5n + 5) .nb-matrix-badge { background-color: var(--nb-c5); color: var(--nb-on-c5); }
-
-.nb-matrix-card[data-active="true"] {
-  background-color: var(--nb-c1);
-  color: var(--nb-on-c1);
-}
-
-.nb-matrix-card[data-active="true"] .nb-matrix-badge {
-  background-color: #0a0a0a;
-  color: #ffffff;
-}
-
 @media (min-width: 768px) {
   .nb-matrix-drawer {
-    max-width: 680px;
+    max-width: 640px;
     margin-inline: auto;
   }
 }
@@ -1149,7 +1070,93 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 .nb-studio-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.65rem;
+}
+
+.nb-haptic-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.28rem;
+}
+
+.nb-haptic-header legend {
+  margin-bottom: 0 !important;
+}
+
+.nb-haptic-status {
+  padding: 1px 6px;
+  border: 1.5px solid var(--nb-ink);
+  background-color: var(--nb-c5);
+  color: var(--nb-on-c5);
+  font-family: var(--font-condensed);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nb-haptic-status[data-status="unsupported"],
+.nb-haptic-status[data-status="no-vibrator"] {
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.nb-haptic-test-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+  padding: 0.32rem 0.45rem;
+  border: 2px dashed var(--nb-ink);
+  background-color: var(--nb-paper);
+}
+
+.nb-haptic-test-label {
+  font-family: var(--font-condensed);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.nb-haptic-test-btns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.28rem;
+  flex: 1;
+}
+
+.nb-haptic-test-key {
+  height: 1.7rem;
+  padding: 0 0.25rem;
+  border: 1.5px solid var(--nb-ink);
+  background-color: var(--nb-slab);
+  color: var(--foreground);
+  font-family: var(--font-condensed);
+  font-size: 0.72rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 0 var(--nb-shadow);
+  cursor: pointer;
+}
+
+.nb-haptic-test-key:hover:not(:disabled),
+.nb-haptic-test-key:active:not(:disabled) {
+  background-color: var(--nb-c3);
+  color: var(--nb-on-c3);
+}
+
+.nb-haptic-test-key:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: none;
+}
+
+.nb-haptic-test-key:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .nb-ink-picker {
@@ -2109,11 +2116,11 @@ html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] :is(
   [data-slot="button"],
   .nb-nav-item,
   .nb-desktop-ribbon-item,
-  .nb-matrix-card,
   .nb-ink-key,
   .nb-style-chip,
   .nb-studio-launch-btn,
-  .nb-drawer-tab,
+  .nb-haptic-test-key,
+  .nb-haptic-test-row,
   .nb-ctrl-btn,
   .nb-back-key,
   [data-slot="input"],
@@ -2137,7 +2144,7 @@ html[data-orahako-shell="neobrutalism"][data-nb-vibe="pop"] :is(
   .nb-desktop-route-tag,
   .nb-ribbon-brand-badge,
   .nb-nav-group-code,
-  .nb-matrix-badge,
+  .nb-haptic-status,
   .nb-dock-key-index,
   .nb-chip-code,
   .nb-ink-swatch-bar,
@@ -2176,11 +2183,11 @@ html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] :is(
   .nb-nav-item,
   .nb-nav-group-code,
   .nb-desktop-ribbon-item,
-  .nb-matrix-card,
   .nb-ink-key,
   .nb-style-chip,
   .nb-studio-launch-btn,
-  .nb-drawer-tab,
+  .nb-haptic-test-key,
+  .nb-haptic-test-row,
   .nb-ctrl-btn,
   .nb-stamp-box,
   .nb-back-key,

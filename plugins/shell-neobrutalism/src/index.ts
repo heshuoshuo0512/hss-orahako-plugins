@@ -4,7 +4,6 @@ import {
   validatePluginManifest,
   type AppearanceColorMode,
   type AppearanceSnapshot,
-  type HapticEffect,
   type ObservableSource,
   type PluginLocale,
   type PluginUIServiceSnapshot,
@@ -14,6 +13,7 @@ import {
 } from "@orahako/sdk"
 import manifestJson from "../manifest.json"
 import { neobrutalShellDictionary } from "./dictionary"
+import { createBrutalHapticsController } from "./haptics"
 import {
   buildMobileTabs,
   buildNavGroups,
@@ -36,6 +36,7 @@ export {
   buildMobileTabs,
   buildNavGroups,
   buildNeobrutalistShellCss,
+  createBrutalHapticsController,
   isPagePrimary,
   NeobrutalistShell,
   neobrutalShellChildren,
@@ -63,10 +64,15 @@ const STATIC_APPEARANCE_SOURCE: ObservableSource<AppearanceSnapshot> = {
 export const neobrutalistShellPlugin = definePlugin({
   manifest,
   inject: ["ui", "slots", "router", "navigation", "i18n", "storage", "assets"] as const,
-  optionalInject: ["appearance", "packageRuntime", "haptics", "schedule"] as const,
+  optionalInject: ["appearance", "haptics", "native", "packageRuntime", "schedule"] as const,
   apply(ctx) {
     const inks = inkStore.create(ctx.storage)
     ctx.effect(() => inks.dispose)
+    const hapticsController = createBrutalHapticsController({
+      getMode: () => inks.source.getSnapshot().haptics,
+      haptics: ctx.haptics,
+      native: ctx.native,
+    })
     const fontUrls: NeobrutalFontUrls = {
       archivoUrl: ctx.assets.url("assets/fonts/archivo-latin.woff2"),
       condensedUrl: ctx.assets.url("assets/fonts/barlow-condensed-bold.ttf"),
@@ -260,17 +266,20 @@ export const neobrutalistShellPlugin = definePlugin({
             navRevision: ctx.navigation.state,
             appearance: ctx.appearance?.state ?? STATIC_APPEARANCE_SOURCE,
             shellStyle: inks.source,
+            hapticsHardware: hapticsController.hardwareStatus,
+            hostHapticsEnabled: hapticsController.hostEnabled,
           },
           selectEdition: inks.actions.selectEdition,
           selectLayout: inks.actions.selectLayout,
           selectVibe: inks.actions.selectVibe,
+          selectHaptics: inks.actions.selectHaptics,
+          setHostHapticsEnabled: hapticsController.setHostEnabled,
           schedule: ctx.schedule,
           fontUrls,
           resolveChrome,
           setColorMode,
-          performHaptic: (effect: HapticEffect) => {
-            ctx.haptics?.perform(effect)
-          },
+          performHaptic: hapticsController.perform,
+          performInnerTap: hapticsController.performInnerTap,
           settingsHref: ctx.router.href({ route: "settings" }),
           navigateToSettings: () => {
             ctx.router.push({ route: "settings" })

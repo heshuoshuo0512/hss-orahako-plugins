@@ -7,7 +7,7 @@
 | 插件 ID | 目录 | 类型 | 说明 |
 | --- | --- | --- | --- |
 | `community.theme.arknights` | [`plugins/theme-arknights`](plugins/theme-arknights) | `theme` | **明日方舟 × 新粗野主义**：罗德岛终端视觉体系，石墨画布、2px 墨边、零圆角、硬偏移阴影、工程网格与青色信号。 |
-| `hss.shell.neobrutalism` | [`plugins/shell-neobrutalism`](plugins/shell-neobrutalism) | `shell` | **新粗野主义界面**：可自由编排的多色高饱和独立壳层。支持三套空间排布骨架（海报底键·左栏 / 画报顶栏·全宽 / 悬浮街机·右栏）、四套粗野流派风格（硬核直角 / 街头拼贴 / 波普圆角 / 紧凑档案）与四套多色撞色印版独立组合保存。 |
+| `hss.shell.neobrutalism` | [`plugins/shell-neobrutalism`](plugins/shell-neobrutalism) | `shell` | **新粗野主义界面**：可自由编排的多色高饱和独立壳层。内置专属新粗野风格工坊（支持三套空间排布骨架、四套粗野流派、四套多色撞色印版与适配 `native.haptics@1` 的全域机械触感震动引擎）。 |
 
 ## 开发与校验
 

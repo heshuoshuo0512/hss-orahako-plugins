@@ -141,21 +141,32 @@ export const VIBE_MODES = [
 
 export type BrutalVibeMode = (typeof VIBE_MODES)[number]["id"]
 
+export const HAPTIC_MODES = [
+  { id: "all", code: "H1", labelKey: "shell.hapticAll" },
+  { id: "chrome", code: "H2", labelKey: "shell.hapticChrome" },
+  { id: "off", code: "H0", labelKey: "shell.hapticOff" },
+] as const
+
+export type BrutalHapticMode = (typeof HAPTIC_MODES)[number]["id"]
+
 export interface ShellStyleState {
   readonly edition: InkEdition
   readonly layout: ShellLayoutMode
   readonly vibe: BrutalVibeMode
+  readonly haptics: BrutalHapticMode
 }
 
 export const DEFAULT_SHELL_STYLE: ShellStyleState = {
   edition: "poster-yellow",
   layout: "classic",
   vibe: "raw",
+  haptics: "all",
 }
 
 const VALID_EDITIONS = new Set<string>(INK_EDITIONS.map((item) => item.id))
 const VALID_LAYOUTS = new Set<string>(LAYOUT_MODES.map((item) => item.id))
 const VALID_VIBES = new Set<string>(VIBE_MODES.map((item) => item.id))
+const VALID_HAPTICS = new Set<string>(HAPTIC_MODES.map((item) => item.id))
 
 export function normalizeShellStyleState(raw: unknown): ShellStyleState {
   if (typeof raw === "string") {
@@ -179,6 +190,10 @@ export function normalizeShellStyleState(raw: unknown): ShellStyleState {
         typeof rec.vibe === "string" && VALID_VIBES.has(rec.vibe)
           ? (rec.vibe as BrutalVibeMode)
           : DEFAULT_SHELL_STYLE.vibe,
+      haptics:
+        typeof rec.haptics === "string" && VALID_HAPTICS.has(rec.haptics)
+          ? (rec.haptics as BrutalHapticMode)
+          : DEFAULT_SHELL_STYLE.haptics,
     }
   }
   return DEFAULT_SHELL_STYLE
@@ -189,7 +204,7 @@ export const inkStore = defineStore({
   persist: {
     key: "edition",
     mode: "local",
-    version: 2,
+    version: 3,
     migrate: (persisted) => normalizeShellStyleState(persisted),
   },
   actions: {
@@ -204,6 +219,10 @@ export const inkStore = defineStore({
     selectVibe(ctx, vibe: BrutalVibeMode) {
       if (!VALID_VIBES.has(vibe)) return
       ctx.set((prev) => (prev.vibe === vibe ? prev : { ...prev, vibe }))
+    },
+    selectHaptics(ctx, haptics: BrutalHapticMode) {
+      if (!VALID_HAPTICS.has(haptics)) return
+      ctx.set((prev) => (prev.haptics === haptics ? prev : { ...prev, haptics }))
     },
   },
 })

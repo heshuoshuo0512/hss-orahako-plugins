@@ -34,10 +34,10 @@ import {
   type RegisterBackLayer,
 } from "@orahako/ui-primitives"
 import type { NeobrutalShellDictionary } from "./dictionary"
+import type { BrutalHapticsHardwareStatus } from "./haptics"
 import {
   BrutalArrowLeft,
   BrutalExit,
-  BrutalGrid,
   BrutalMoon,
   BrutalRefresh,
   BrutalSettings,
@@ -48,10 +48,12 @@ import type { ResolvedBrutalChrome } from "./nav"
 import { trackNextCourse } from "./schedule-focus"
 import "./slots-declare"
 import {
+  HAPTIC_MODES,
   INK_EDITIONS,
   LAYOUT_MODES,
   normalizeShellStyleState,
   VIBE_MODES,
+  type BrutalHapticMode,
   type BrutalVibeMode,
   type InkEdition,
   type ShellLayoutMode,
@@ -76,10 +78,14 @@ export interface NeobrutalShellInject {
     readonly navRevision: ObservableSource<number>
     readonly appearance: ObservableSource<AppearanceSnapshot>
     readonly shellStyle: ObservableSource<ShellStyleState>
+    readonly hapticsHardware: ObservableSource<BrutalHapticsHardwareStatus>
+    readonly hostHapticsEnabled: ObservableSource<boolean>
   }
   readonly selectEdition: (edition: InkEdition) => void
   readonly selectLayout: (layout: ShellLayoutMode) => void
   readonly selectVibe: (vibe: BrutalVibeMode) => void
+  readonly selectHaptics: (mode: BrutalHapticMode) => void
+  readonly setHostHapticsEnabled: (enabled: boolean) => void
   readonly schedule?: ScheduleService | undefined
   readonly fontUrls: NeobrutalFontUrls
   readonly resolveChrome: (
@@ -89,6 +95,7 @@ export interface NeobrutalShellInject {
   ) => ResolvedBrutalChrome
   readonly setColorMode: (mode: AppearanceColorMode) => void
   readonly performHaptic: (effect: HapticEffect) => void
+  readonly performInnerTap: () => void
   readonly settingsHref: string
   readonly navigateToSettings: () => void
   readonly handleBack: (activePage: PluginPageContribution | undefined) => void
@@ -102,6 +109,19 @@ export type NeobrutalShellProps = DerivedComponentProps<
   undefined,
   NeobrutalShellInject
 >
+
+const SELF_HAPTIC_SELECTOR =
+  '[data-slot="switch"], [data-slot="checkbox"], [data-slot="tabs-trigger"], [data-slot="toggle-group-item"], [data-slot="slider"], [data-slot="select-item"], [data-filter-chip]'
+
+const INTERACTIVE_TAP_SELECTOR =
+  'button, [role="button"], a[href], summary, [data-schedule-grid] > button, [data-exam-card]'
+
+const HAPTIC_TEST_EFFECTS = [
+  { effect: "tap", labelKey: "shell.hapticTestTap" },
+  { effect: "segmentTick", labelKey: "shell.hapticTestTick" },
+  { effect: "confirm", labelKey: "shell.hapticTestConfirm" },
+  { effect: "reject", labelKey: "shell.hapticTestReject" },
+] as const
 
 function handleSpaClick(event: MouseEvent<HTMLAnchorElement>, onNavigate: () => void): void {
   if (
@@ -126,10 +146,11 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   props.useNavRevision()
   const appearance = props.useAppearance()
   const styleState = normalizeShellStyleState(props.useShellStyle())
-  const { edition: inkEdition, layout: layoutMode, vibe: vibeMode } = styleState
+  const { edition: inkEdition, layout: layoutMode, vibe: vibeMode, haptics: hapticMode } = styleState
+  const hardwareStatus = props.useHapticsHardware()
+  const hostHapticsEnabled = props.useHostHapticsEnabled()
 
-  const [matrixOpen, setMatrixOpen] = useState(false)
-  const [drawerTab, setDrawerTab] = useState<"modules" | "studio">("modules")
+  const [studioOpen, setStudioOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const refreshingRef = useRef(false)
   const refreshTokenRef = useRef(0)
@@ -144,6 +165,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const isRibbonLayout = layoutMode === "ribbon"
   const showBottomDock =
     !chrome.hideChrome && !chrome.fullscreen && !isRibbonLayout && chrome.mobileTabs.length > 0
+  const effectiveHapticMode: BrutalHapticMode = hostHapticsEnabled ? hapticMode : "off"
 
   // Scope all Neo-Brutalist styles to html[data-orahako-shell="neobrutalism"].
   useLayoutEffect(() => {
@@ -266,28 +288,61 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
 
   const handlePageRefresh = useCallback(() => {
     if (!pagePullRefresh || refreshingRef.current) return
+    props.performHaptic("tap")
     refreshingRef.current = true
     setRefreshing(true)
     const token = ++refreshTokenRef.current
     void (async () => {
+      let ok = false
       try {
         await pagePullRefresh.onRefresh()
+        ok = true
       } catch {
         // Page owns error reporting.
       } finally {
         if (refreshTokenRef.current === token) {
           refreshingRef.current = false
           setRefreshing(false)
+          props.performHaptic(ok ? "confirm" : "reject")
         }
       }
     })()
-  }, [pagePullRefresh])
+  }, [pagePullRefresh, props])
 
   const flipPolarity = useCallback(() => {
     const next: AppearanceColorMode = isDark ? "light" : "dark"
     props.performHaptic(next === "dark" ? "toggleOn" : "toggleOff")
     props.setColorMode(next)
   }, [isDark, props])
+
+  const handleMainClickCapture = useCallback(
+    (event: MouseEvent<HTMLElement>) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest(SELF_HAPTIC_SELECTOR)) return
+      const hit = target.closest(INTERACTIVE_TAP_SELECTOR)
+      if (!hit) return
+      if (
+        hit.matches(':disabled, [data-disabled], [aria-disabled="true"]') ||
+        hit.getAttribute("aria-disabled") === "true"
+      ) {
+        return
+      }
+      props.performInnerTap()
+    },
+    [props]
+  )
+
+  const handleHeaderActionsClickCapture = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest("button, a[href], [role='button']")) {
+        props.performHaptic("tap")
+      }
+    },
+    [props]
+  )
 
   const bannerNode = renderSlot("shell.banner")
   const activityNode = renderSlot("shell.activity")
@@ -296,7 +351,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   const sidebarFooterNode = renderSlot("shell.sidebar.footer")
   const overlayNode = renderSlot("shell.overlay")
 
-  const allMatrixGroups = useMemo(() => {
+  const desktopNavGroups = useMemo(() => {
     if (chrome.accountItems.length === 0) return chrome.navGroups
     return [
       ...chrome.navGroups,
@@ -310,83 +365,20 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
   }, [chrome.accountItems, chrome.navGroups, t])
 
   const allRibbonItems = useMemo(
-    () => allMatrixGroups.flatMap((group) => group.items),
-    [allMatrixGroups]
+    () => desktopNavGroups.flatMap((group) => group.items),
+    [desktopNavGroups]
   )
 
-  const styleStudioNode = (
-    <div className="nb-studio-stack">
-      <fieldset className="nb-ink-picker">
-        <legend>{t("shell.layoutSection")}</legend>
-        <div className="nb-layout-options">
-          {LAYOUT_MODES.map(({ id, code, labelKey }) => (
-            <button
-              key={id}
-              type="button"
-              className="nb-style-chip"
-              data-nb-layout-select={id}
-              aria-pressed={layoutMode === id}
-              onClick={() => {
-                props.performHaptic("segmentTick")
-                props.selectLayout(id)
-              }}
-            >
-              <span className="nb-chip-code">{code}</span>
-              <span>{t(labelKey)}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="nb-ink-picker">
-        <legend>{t("shell.vibeSection")}</legend>
-        <div className="nb-ink-options">
-          {VIBE_MODES.map(({ id, code, labelKey }) => (
-            <button
-              key={id}
-              type="button"
-              className="nb-style-chip"
-              data-nb-vibe-select={id}
-              aria-pressed={vibeMode === id}
-              onClick={() => {
-                props.performHaptic("segmentTick")
-                props.selectVibe(id)
-              }}
-            >
-              <span className="nb-chip-code">{code}</span>
-              <span>{t(labelKey)}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="nb-ink-picker">
-        <legend>{t("shell.editionSection")}</legend>
-        <div className="nb-ink-options">
-          {INK_EDITIONS.map(({ id, labelKey, colors }) => (
-            <button
-              key={id}
-              type="button"
-              className="nb-ink-key"
-              data-nb-ink-select={id}
-              aria-pressed={inkEdition === id}
-              onClick={() => {
-                props.performHaptic("segmentTick")
-                props.selectEdition(id)
-              }}
-            >
-              <span className="nb-ink-swatch-bar" aria-hidden="true">
-                {colors.slice(0, 4).map((stop, idx) => (
-                  <span key={idx} style={{ backgroundColor: stop.bg }} />
-                ))}
-              </span>
-              <span>{t(labelKey)}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-    </div>
-  )
+  const hapticStatusLabel =
+    hardwareStatus === "native"
+      ? t("shell.hapticStatusNative")
+      : hardwareStatus === "web"
+        ? t("shell.hapticStatusWeb")
+        : hardwareStatus === "no-vibrator"
+          ? t("shell.hapticStatusNoVibrator")
+          : hardwareStatus === "unsupported"
+            ? t("shell.hapticStatusUnsupported")
+            : t("shell.hapticStatusChecking")
 
   const shellBody = (
     <div className="nb-shell-root" data-nb-shell="">
@@ -398,7 +390,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
           </div>
 
           <div className="nb-sidebar-scroll">
-            {allMatrixGroups.map((group) => (
+            {desktopNavGroups.map((group) => (
               <section key={group.group} className="nb-nav-group">
                 <div className="nb-nav-group-header">
                   <span className="nb-nav-group-code">{group.groupCode}</span>
@@ -414,7 +406,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                         data-active={item.isActive ? "true" : "false"}
                         aria-current={item.isActive ? "page" : undefined}
                         className="nb-nav-item"
-                        onClick={(event) => handleSpaClick(event, item.onNavigate)}
+                        onClick={(event) => {
+                          props.performHaptic(item.isActive ? "tap" : "segmentTick")
+                          handleSpaClick(event, item.onNavigate)
+                        }}
                       >
                         <span className="nb-nav-item-code">{item.indexCode}</span>
                         <Icon className="size-4 shrink-0" />
@@ -434,9 +429,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
               data-nb-sidebar-studio=""
               className="nb-studio-launch-btn"
               onClick={() => {
-                props.performHaptic("segmentTick")
-                setDrawerTab("studio")
-                setMatrixOpen(true)
+                setStudioOpen(true)
               }}
             >
               <span className="nb-ink-swatch-bar" aria-hidden="true">
@@ -446,7 +439,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                     <span key={idx} style={{ backgroundColor: stop.bg }} />
                   ))}
               </span>
-              <span className="min-w-0 flex-1 truncate text-left">{t("shell.tabStudio")}</span>
+              <span className="min-w-0 flex-1 truncate text-left">{t("shell.matrixTitle")}</span>
               <BrutalSliders className="size-4 shrink-0" />
             </button>
             <div className="nb-sidebar-controls">
@@ -463,7 +456,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
               <a
                 href={props.settingsHref}
                 className="nb-ctrl-btn"
-                onClick={(event) => handleSpaClick(event, props.navigateToSettings)}
+                onClick={(event) => {
+                  props.performHaptic("tap")
+                  handleSpaClick(event, props.navigateToSettings)
+                }}
                 title={t("shell.settings")}
               >
                 <BrutalSettings className="size-3.5" />
@@ -473,7 +469,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                 type="button"
                 data-nb-restore-shell=""
                 className="nb-ctrl-btn"
-                onClick={() => selectShell(undefined)}
+                onClick={() => {
+                  props.performHaptic("confirm")
+                  selectShell(undefined)
+                }}
                 title={t("shell.restoreDefault")}
               >
                 <BrutalExit className="size-3.5" />
@@ -516,29 +515,13 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   <button
                     type="button"
                     className="nb-ticker-key"
-                    data-nb-style-open=""
-                    onClick={() => {
-                      props.performHaptic("segmentTick")
-                      setDrawerTab("studio")
-                      setMatrixOpen(true)
-                    }}
-                    aria-label={t("shell.tabStudio")}
-                  >
-                    <BrutalSliders className="size-3" />
-                    <span>STYLE</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="nb-ticker-key"
                     data-nb-matrix-open=""
                     onClick={() => {
-                      props.performHaptic("segmentTick")
-                      setDrawerTab("modules")
-                      setMatrixOpen(true)
+                      setStudioOpen(true)
                     }}
                     aria-label={t("shell.openMatrix")}
                   >
-                    <BrutalGrid className="size-3" />
+                    <BrutalSliders className="size-3" />
                     <span>INDEX</span>
                   </button>
                 </div>
@@ -551,7 +534,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                       type="button"
                       data-shell-back=""
                       className="nb-back-key"
-                      onClick={() => props.handleBack(chrome.activePage)}
+                      onClick={() => {
+                        props.performHaptic("tap")
+                        props.handleBack(chrome.activePage)
+                      }}
                       aria-label={t("shell.back")}
                     >
                       <BrutalArrowLeft className="size-5" />
@@ -566,7 +552,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   <h1 className="nb-mobile-title">{chrome.pageTitle}</h1>
                 </div>
 
-                <div className="nb-header-actions">
+                <div className="nb-header-actions" onClickCapture={handleHeaderActionsClickCapture}>
                   {headerActionsNode}
                   {pagePullRefresh && pagePullRefresh.gesture === false && (
                     <button
@@ -601,7 +587,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                         href={tab.href}
                         aria-current={tab.isActive ? "page" : undefined}
                         className="nb-mobile-ribbon-tab"
-                        onClick={(event) => handleSpaClick(event, tab.onNavigate)}
+                        onClick={(event) => {
+                          props.performHaptic(tab.isActive ? "tap" : "segmentTick")
+                          handleSpaClick(event, tab.onNavigate)
+                        }}
                       >
                         <span className="nb-ribbon-tab-code">{tab.indexCode}</span>
                         <Icon className="size-3.5 shrink-0" />
@@ -623,7 +612,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   <button
                     type="button"
                     className="nb-back-key"
-                    onClick={() => props.handleBack(chrome.activePage)}
+                    onClick={() => {
+                      props.performHaptic("tap")
+                      props.handleBack(chrome.activePage)
+                    }}
                     aria-label={t("shell.back")}
                   >
                     <BrutalArrowLeft className="size-5" />
@@ -637,7 +629,9 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
               </div>
 
               <div className="nb-header-actions">
-                {headerActionsNode}
+                <div className="contents" onClickCapture={handleHeaderActionsClickCapture}>
+                  {headerActionsNode}
+                </div>
                 {pagePullRefresh && (
                   <button
                     type="button"
@@ -656,9 +650,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   data-nb-desktop-style=""
                   className="nb-ctrl-btn"
                   onClick={() => {
-                    props.performHaptic("segmentTick")
-                    setDrawerTab("studio")
-                    setMatrixOpen(true)
+                    setStudioOpen(true)
                   }}
                   aria-label={t("shell.openMatrix")}
                   title={t("shell.openMatrix")}
@@ -696,7 +688,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                       data-active={item.isActive ? "true" : "false"}
                       aria-current={item.isActive ? "page" : undefined}
                       className="nb-desktop-ribbon-item"
-                      onClick={(event) => handleSpaClick(event, item.onNavigate)}
+                      onClick={(event) => {
+                        props.performHaptic(item.isActive ? "tap" : "segmentTick")
+                        handleSpaClick(event, item.onNavigate)
+                      }}
                     >
                       <span className="nb-ribbon-item-code">{item.indexCode}</span>
                       <Icon className="size-3.5 shrink-0" />
@@ -718,6 +713,7 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
           data-nb-fullscreen={chrome.fullscreen ? "true" : "false"}
           data-nb-dock-hidden={showBottomDock ? "false" : "true"}
           className="nb-main"
+          onClickCapture={handleMainClickCapture}
         >
           <div className="nb-banners" data-shell-banners="">
             {bannerNode}
@@ -754,7 +750,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
                   href={tab.href}
                   aria-current={tab.isActive ? "page" : undefined}
                   className="nb-dock-key"
-                  onClick={(event) => handleSpaClick(event, tab.onNavigate)}
+                  onClick={(event) => {
+                    props.performHaptic(tab.isActive ? "tap" : "segmentTick")
+                    handleSpaClick(event, tab.onNavigate)
+                  }}
                 >
                   <span className="nb-dock-key-index">{tab.indexCode}</span>
                   <span className="relative inline-flex items-center justify-center">
@@ -769,124 +768,182 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
         )}
       </div>
 
-      {/* Style Studio & All-Modules Brutalist Command Matrix Drawer */}
-      <Drawer open={matrixOpen} onOpenChange={setMatrixOpen}>
+      {/* Pure Neo-Brutalist Style & Haptics Studio Drawer (zero G01+ module duplication) */}
+      <Drawer open={studioOpen} onOpenChange={setStudioOpen}>
         <DrawerContent data-nb-matrix="" className="nb-matrix-drawer">
-          <DrawerHeader className="pb-2">
+          <DrawerHeader className="pb-1">
             <DrawerTitle>{t("shell.matrixTitle")}</DrawerTitle>
             <DrawerDescription>{t("shell.matrixDesc")}</DrawerDescription>
-            <div className="nb-drawer-tabs" data-vaul-no-drag="">
-              <button
-                type="button"
-                className="nb-drawer-tab"
-                data-nb-drawer-tab="modules"
-                data-active={drawerTab === "modules" ? "true" : "false"}
-                onClick={() => setDrawerTab("modules")}
-              >
-                <BrutalGrid className="size-4 shrink-0" />
-                <span>{t("shell.tabModules")}</span>
-              </button>
-              <button
-                type="button"
-                className="nb-drawer-tab"
-                data-nb-drawer-tab="studio"
-                data-active={drawerTab === "studio" ? "true" : "false"}
-                onClick={() => setDrawerTab("studio")}
-              >
-                <BrutalSliders className="size-4 shrink-0" />
-                <span>{t("shell.tabStudio")}</span>
-              </button>
-            </div>
           </DrawerHeader>
           <div className="nb-matrix-body" data-vaul-no-drag="">
-            {drawerTab === "modules" ? (
-              <>
-                {allMatrixGroups.map((group) => (
-                  <section key={group.group} className="nb-nav-group">
-                    <div className="nb-nav-group-header">
-                      <span className="nb-nav-group-code">{group.groupCode}</span>
-                      <span>{group.label}</span>
-                    </div>
-                    <div className="nb-matrix-grid">
-                      {group.items.map((item) => {
-                        const Icon = item.icon
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            data-active={item.isActive ? "true" : "false"}
-                            className="nb-matrix-card"
-                            onClick={() => {
-                              setMatrixOpen(false)
-                              item.onNavigate()
-                            }}
-                          >
-                            <span className="nb-matrix-badge">{item.indexCode}</span>
-                            <Icon className="size-4 shrink-0" />
-                            <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </section>
-                ))}
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button
-                    type="button"
-                    className="nb-ctrl-btn"
-                    onClick={() => {
-                      setMatrixOpen(false)
-                      props.navigateToSettings()
-                    }}
-                  >
-                    <BrutalSettings className="size-4" />
-                    <span>{t("shell.settings")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="nb-ctrl-btn"
-                    onClick={() => {
-                      setMatrixOpen(false)
-                      selectShell(undefined)
-                    }}
-                  >
-                    <BrutalExit className="size-4" />
-                    <span>{t("shell.restoreDefault")}</span>
-                  </button>
+            <div className="nb-studio-stack">
+              <fieldset className="nb-ink-picker">
+                <legend>{t("shell.layoutSection")}</legend>
+                <div className="nb-layout-options">
+                  {LAYOUT_MODES.map(({ id, code, labelKey }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="nb-style-chip"
+                      data-nb-layout-select={id}
+                      aria-pressed={layoutMode === id}
+                      onClick={() => {
+                        props.performHaptic("segmentTick")
+                        props.selectLayout(id)
+                      }}
+                    >
+                      <span className="nb-chip-code">{code}</span>
+                      <span>{t(labelKey)}</span>
+                    </button>
+                  ))}
                 </div>
-              </>
-            ) : (
-              <>
-                {styleStudioNode}
+              </fieldset>
 
-                <section className="nb-nav-group">
-                  <div className="nb-nav-group-header">
-                    <span className="nb-nav-group-code">SYS</span>
-                    <span>{t("shell.polaritySection")}</span>
-                  </div>
-                  <div className="nb-polarity-bar">
-                    {(
-                      [
-                        ["light", t("shell.modeLight")],
-                        ["dark", t("shell.modeDark")],
-                        ["system", t("shell.modeSystem")],
-                      ] as const
-                    ).map(([mode, label]) => (
+              <fieldset className="nb-ink-picker">
+                <legend>{t("shell.vibeSection")}</legend>
+                <div className="nb-ink-options">
+                  {VIBE_MODES.map(({ id, code, labelKey }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="nb-style-chip"
+                      data-nb-vibe-select={id}
+                      aria-pressed={vibeMode === id}
+                      onClick={() => {
+                        props.performHaptic("segmentTick")
+                        props.selectVibe(id)
+                      }}
+                    >
+                      <span className="nb-chip-code">{code}</span>
+                      <span>{t(labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className="nb-ink-picker">
+                <legend>{t("shell.editionSection")}</legend>
+                <div className="nb-ink-options">
+                  {INK_EDITIONS.map(({ id, labelKey, colors }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="nb-ink-key"
+                      data-nb-ink-select={id}
+                      aria-pressed={inkEdition === id}
+                      onClick={() => {
+                        props.performHaptic("segmentTick")
+                        props.selectEdition(id)
+                      }}
+                    >
+                      <span className="nb-ink-swatch-bar" aria-hidden="true">
+                        {colors.slice(0, 4).map((stop, idx) => (
+                          <span key={idx} style={{ backgroundColor: stop.bg }} />
+                        ))}
+                      </span>
+                      <span>{t(labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className="nb-ink-picker">
+                <div className="nb-haptic-header">
+                  <legend>{t("shell.hapticSection")}</legend>
+                  <span className="nb-haptic-status" data-status={hardwareStatus}>
+                    {hapticStatusLabel}
+                  </span>
+                </div>
+                <div className="nb-layout-options">
+                  {HAPTIC_MODES.map(({ id, code, labelKey }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="nb-style-chip"
+                      data-nb-haptic-select={id}
+                      aria-pressed={effectiveHapticMode === id}
+                      onClick={() => {
+                        if (id === "off") {
+                          props.performHaptic("toggleOff")
+                          props.selectHaptics("off")
+                          props.setHostHapticsEnabled(false)
+                        } else {
+                          props.setHostHapticsEnabled(true)
+                          props.selectHaptics(id)
+                          props.performHaptic(id === "all" ? "toggleOn" : "segmentTick")
+                        }
+                      }}
+                    >
+                      <span className="nb-chip-code">{code}</span>
+                      <span>{t(labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="nb-haptic-test-row">
+                  <span className="nb-haptic-test-label">{t("shell.hapticTestLabel")}</span>
+                  <div className="nb-haptic-test-btns">
+                    {HAPTIC_TEST_EFFECTS.map(({ effect, labelKey }) => (
                       <button
-                        key={mode}
+                        key={effect}
                         type="button"
-                        className="nb-polarity-opt"
-                        data-active={appearance.colorMode === mode ? "true" : "false"}
-                        onClick={() => props.setColorMode(mode)}
+                        className="nb-haptic-test-key"
+                        data-nb-haptic-test={effect}
+                        disabled={effectiveHapticMode === "off"}
+                        onClick={() => props.performHaptic(effect)}
                       >
-                        {label}
+                        {t(labelKey)}
                       </button>
                     ))}
                   </div>
-                </section>
-              </>
-            )}
+                </div>
+              </fieldset>
+
+              <fieldset className="nb-ink-picker">
+                <legend>{t("shell.polaritySection")}</legend>
+                <div className="nb-polarity-bar">
+                  {(
+                    [
+                      ["light", t("shell.modeLight")],
+                      ["dark", t("shell.modeDark")],
+                      ["system", t("shell.modeSystem")],
+                    ] as const
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className="nb-polarity-opt"
+                      data-active={appearance.colorMode === mode ? "true" : "false"}
+                      onClick={() => {
+                        props.performHaptic(
+                          mode === "dark"
+                            ? "toggleOn"
+                            : mode === "light"
+                              ? "toggleOff"
+                              : "segmentTick"
+                        )
+                        props.setColorMode(mode)
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+
+            <button
+              type="button"
+              className="nb-ctrl-btn w-full"
+              data-nb-drawer-restore=""
+              onClick={() => {
+                props.performHaptic("confirm")
+                setStudioOpen(false)
+                selectShell(undefined)
+              }}
+            >
+              <BrutalExit className="size-4" />
+              <span>{t("shell.restoreDefault")}</span>
+            </button>
           </div>
         </DrawerContent>
       </Drawer>
