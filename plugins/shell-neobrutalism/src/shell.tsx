@@ -215,7 +215,10 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     if (typeof document === "undefined" || !document.documentElement?.style) return
     const root = document.documentElement
     if (!showBottomDock) {
-      root.style.setProperty("--mobile-bottom-nav-height", "0px")
+      root.style.setProperty(
+        "--mobile-bottom-nav-height",
+        "var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))"
+      )
       return () => {
         root.style.removeProperty("--mobile-bottom-nav-height")
       }
@@ -223,15 +226,22 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
     const nav = bottomNavRef.current
     if (!nav) return
     const syncDockHeight = () => {
-      const h = nav.getBoundingClientRect?.().height ?? 0
-      if (h > 0) root.style.setProperty("--mobile-bottom-nav-height", `${h}px`)
+      const rect = nav.getBoundingClientRect?.()
+      if (!rect) return
+      const clearance =
+        typeof window !== "undefined" && window.innerHeight > 0
+          ? Math.max(rect.height, Math.round(window.innerHeight - rect.top))
+          : rect.height
+      if (clearance > 0) root.style.setProperty("--mobile-bottom-nav-height", `${clearance}px`)
     }
     syncDockHeight()
     if (typeof ResizeObserver === "function") {
       const observer = new ResizeObserver(syncDockHeight)
       observer.observe(nav, { box: "border-box" })
+      if (typeof window !== "undefined") window.addEventListener("resize", syncDockHeight)
       return () => {
         observer.disconnect()
+        if (typeof window !== "undefined") window.removeEventListener("resize", syncDockHeight)
         root.style.removeProperty("--mobile-bottom-nav-height")
       }
     }
@@ -239,6 +249,19 @@ export const NeobrutalistShell: SlotComponent<NeobrutalShellProps> = (props) => 
       root.style.removeProperty("--mobile-bottom-nav-height")
     }
   }, [showBottomDock, layoutMode, vibeMode, chrome.mobileTabs.length, chrome.fullscreen, chrome.hideChrome])
+
+  useEffect(() => {
+    refreshTokenRef.current += 1
+    refreshingRef.current = false
+    setRefreshing(false)
+  }, [chrome.routeKey])
+
+  useEffect(() => {
+    return () => {
+      refreshTokenRef.current += 1
+      refreshingRef.current = false
+    }
+  }, [])
 
   const handlePageRefresh = useCallback(() => {
     if (!pagePullRefresh || refreshingRef.current) return

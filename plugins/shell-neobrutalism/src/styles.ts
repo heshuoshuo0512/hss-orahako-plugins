@@ -170,6 +170,13 @@ html[data-orahako-shell="neobrutalism"] body {
   color: var(--foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+}
+
+html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role="tab"], [role="switch"], input, select, textarea, summary) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html[data-orahako-shell="neobrutalism"] body::before {
@@ -250,6 +257,8 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   display: flex;
   min-height: 100dvh;
   width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
   color: var(--foreground);
 }
 
@@ -446,6 +455,7 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   display: flex;
   flex: 1;
   min-width: 0;
+  overflow-x: clip;
   flex-direction: column;
 }
 
@@ -564,9 +574,10 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 
 .nb-title-deck {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem 0.5rem;
   padding: 0.55rem 0.75rem;
   background-color: var(--nb-slab);
 }
@@ -579,8 +590,8 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  min-width: 0;
-  flex: 1;
+  min-width: 7.5rem;
+  flex: 1 1 auto;
 }
 
 .nb-stamp-box {
@@ -627,7 +638,7 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-heading);
-  font-size: 1.7rem;
+  font-size: clamp(1.3rem, 5.2vw, 1.7rem);
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.04em;
@@ -641,7 +652,10 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 .nb-header-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.35rem;
+  max-width: 100%;
+  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -825,6 +839,7 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   display: flex;
   flex: 1;
   min-width: 0;
+  overflow-x: clip;
   flex-direction: column;
   padding-top: var(--nb-mobile-header-height, calc(5.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))));
   padding-bottom: var(--mobile-bottom-nav-height, calc(4.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))));
@@ -846,18 +861,26 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
   padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 
+@media (max-width: 767px) {
+  .nb-main:has([data-page="schedule"].min-h-0) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
 @media (min-width: 768px) {
   .nb-main,
   .nb-main[data-nb-fullscreen="true"] {
     height: auto;
     overflow: visible;
-    padding-top: 0;
-    padding-bottom: 0;
+    padding-top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+    padding-bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   }
 }
 
 .nb-banners {
-  margin: 0.75rem 0.85rem 0;
+  margin: 0.75rem 1rem 0;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -876,8 +899,9 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 .nb-outlet {
   display: flex;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
-  padding: 0.85rem 0.85rem 1.25rem;
+  padding: 1rem 1rem 1.25rem;
 }
 
 .nb-outlet[data-nb-fullscreen="true"] {
@@ -982,13 +1006,19 @@ html[data-orahako-shell="neobrutalism"] :where(a, button, [role="button"], [role
 }
 
 /* ---- Command Matrix Drawer ---- */
+.nb-matrix-drawer {
+  max-height: calc(90dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) !important;
+}
+
 .nb-matrix-body {
-  max-height: 82dvh;
+  max-height: calc(78dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 0.85rem 1rem calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1rem;
 }
 
 .nb-matrix-grid {
@@ -1622,6 +1652,14 @@ html[data-orahako-shell="neobrutalism"] [data-overview-content] button:nth-of-ty
 }
 
 /* ---- 5.2 Timetable: 8-Color High-Saturation Vinyl Stickers ---- */
+@media (max-width: 767px) {
+  html[data-orahako-shell="neobrutalism"] [data-page="schedule"] div[style*="100dvh"] {
+    min-height: calc(
+      100dvh - var(--nb-mobile-header-height, 4.75rem) - var(--mobile-bottom-nav-height, 4.25rem)
+    ) !important;
+  }
+}
+
 html[data-orahako-shell="neobrutalism"] [data-schedule-grid] {
   border: 3px solid var(--nb-ink);
   background-color: var(--card);
@@ -1901,7 +1939,7 @@ html[data-orahako-shell="neobrutalism"] .fixed.inset-0.touch-none {
   }
 
   html[data-orahako-shell="neobrutalism"][data-nb-layout="deck"] .nb-main:not([data-nb-dock-hidden="true"]) {
-    padding-bottom: calc(var(--mobile-bottom-nav-height, 4.25rem) + 1.15rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+    padding-bottom: calc(var(--mobile-bottom-nav-height, 5rem) + 0.5rem);
   }
 }
 
@@ -2103,8 +2141,8 @@ html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] :is(
   outline-offset: -6px;
 }
 
-html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] .nb-outlet {
-  padding: 0.55rem 0.6rem 0.9rem;
+html[data-orahako-shell="neobrutalism"][data-nb-vibe="ledger"] .nb-outlet:not(:has([data-page="schedule"])) {
+  padding: 0.65rem 0.75rem 1rem;
 }
 
 @media (min-width: 768px) {
