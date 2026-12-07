@@ -33,7 +33,7 @@ describe("hss.shell.neobrutalism", () => {
   it("declares a valid API v1 independent shell manifest", () => {
     expect(manifest.id).toBe(NEOBRUTAL_SHELL_PLUGIN_ID)
     expect(manifest.name).toBe("新粗野主义界面")
-    expect(manifest.version).toBe("1.3.1")
+    expect(manifest.version).toBe("1.0.0")
     expect(manifest.apiVersion).toBe(PLUGIN_API_VERSION)
     expect(manifest.kind).toBe("shell")
     expect(manifest.providerIndependent).toBe(true)
